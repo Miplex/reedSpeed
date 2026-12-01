@@ -1,0 +1,117 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  background: var(--background);
+  color: var(--text);
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -1.05px;
+  font-weight: 650;
+}
+h2 {
+  font-size: 17px;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+  font-weight: 650;
+}
+h3 {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: -0.25px;
+}
+p {
+  line-height: 1.75;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  cursor: pointer;
+}
+button,
+select,
+input {
+  color: inherit;
+}
+small,
+.small {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.muted {
+  color: var(--muted);
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+}
+.brand-eyebrow {
+  color: var(--primary);
+  letter-spacing: 1.7px;
+  font-size: 11px;
+  margin-block-end: 12px;
+}
+.reading-text[lang="ar"] {
+  font-family: "Noto Sans Arabic", "Geeza Pro", "Tahoma", sans-serif;
+  line-height: 2.1;
+  unicode-bidi: plaintext;
+}
+.reading-text p {
+  line-height: inherit;
+}
+::selection {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+[lang="ar"] {
+  font-family: "Noto Sans Arabic", "Geeza Pro", "Tahoma", sans-serif;
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+.text-card h3[lang="ar"],
+.preview-title[lang="ar"] {
+  line-height: 1.8;
+}
+html {
+  scroll-padding-block: 88px 112px;
+}
+button,
+a,
+summary,
+input,
+select {
+  scroll-margin-block: 16px;
+}

@@ -1,0 +1,114 @@
+[
+  {
+    "id": "ru-garden",
+    "language": "ru",
+    "title": "Город, который научился слушать",
+    "difficulty": "beginner",
+    "category": "nature",
+    "body": "В центре шумного города появился маленький сад. Раньше на этом месте стояли пустые гаражи. Жители соседних домов решили превратить заброшенный двор в зелёное пространство. Они посадили липы, проложили дорожки и поставили скамейки.\n\nСначала люди приходили сюда только по выходным. Но вскоре сад стал частью повседневной жизни. По утрам здесь читали книги, днём дети наблюдали за насекомыми, а вечером соседи обсуждали новости. Учительница из ближайшей школы предложила вести дневник наблюдений. В нём отмечали, когда распускались первые листья и какие птицы прилетали к кормушкам.\n\nЧерез год жители заметили неожиданную перемену. Они стали лучше знать друг друга. Общая забота о растениях помогла людям заговорить, хотя раньше они молча проходили мимо. Сад не сделал город тише, но научил его жителей внимательнее слушать.\n\nТеперь рядом с воротами висит простая табличка: «Оставьте немного времени для того, что растёт медленно». Многие улыбаются, читая эти слова, и убирают телефон в карман.",
+    "questions": [
+      {
+        "prompt": "Что было на месте сада раньше?",
+        "options": ["Гаражи", "Школа", "Озеро"],
+        "correct": 0
+      },
+      {
+        "prompt": "Кто предложил вести дневник наблюдений?",
+        "options": ["Садовник", "Учительница", "Врач"],
+        "correct": 1
+      },
+      {
+        "prompt": "Какой была главная неожиданная перемена?",
+        "options": [
+          "Город стал тихим",
+          "Жители стали лучше знать друг друга",
+          "В саду открыли магазин"
+        ],
+        "correct": 1
+      }
+    ]
+  },
+  {
+    "id": "en-maps",
+    "language": "en",
+    "title": "The maps we carry",
+    "difficulty": "intermediate",
+    "category": "culture",
+    "body": "Every Saturday, Maya walked to the market by the same route. She passed the bakery, crossed the narrow bridge, and turned left at a blue door. She could make the journey without thinking about it.\n\nOne morning the bridge was closed for repairs. Maya followed a street she had never noticed before. It curved behind the library and opened onto a small square. A clockmaker was setting a wooden chair outside his workshop. Beside him, a woman was arranging pots of rosemary. Maya had lived in the neighbourhood for six years, yet this place was entirely new to her.\n\nOur mental maps are useful, but they are also selective. We remember the paths that serve our routines and overlook the spaces between them. Familiarity can make a large world feel surprisingly small.\n\nOn her way home, Maya bought a notebook. She decided to draw a map of her neighbourhood, adding one unfamiliar street each week. She did not want the fastest route anymore. She wanted a fuller picture. The repaired bridge would reopen on Monday, but she knew she would sometimes choose the longer walk.",
+    "questions": [
+      {
+        "prompt": "Why did Maya change her route?",
+        "options": [
+          "The market moved",
+          "The bridge was closed",
+          "She lost her keys"
+        ],
+        "correct": 1
+      },
+      {
+        "prompt": "What plant was being sold in the square?",
+        "options": ["Rosemary", "Lavender", "Mint"],
+        "correct": 0
+      },
+      {
+        "prompt": "What did Maya decide to do?",
+        "options": [
+          "Move away",
+          "Draw a map with new streets",
+          "Stop going to the market"
+        ],
+        "correct": 1
+      }
+    ]
+  },
+  {
+    "id": "tr-seeds",
+    "language": "tr",
+    "title": "Bir tohumun yolculuğu",
+    "difficulty": "beginner",
+    "category": "nature",
+    "body": "Deniz, büyükannesinin balkonunda küçük bir kutu buldu. Kutunun içinde farklı renklerde tohumlar vardı. Büyükannesi, bu tohumları geçen yaz bahçesinden topladığını söyledi. Deniz, bir tanesini küçük bir saksıya ekmeye karar verdi.\n\nİlk günlerde toprakta hiçbir değişiklik olmadı. Deniz her sabah saksıyı kontrol etti ve toprağı gerektiğinde suladı. Bir hafta sonra ince, yeşil bir filiz ortaya çıktı. Deniz çok sevindi ama büyükannesi ona sabırlı olmasını hatırlattı. Bitkinin büyümesi için yalnızca su değil, ışık ve zaman da gerekiyordu.\n\nHaftalar geçtikçe filizin yaprakları çoğaldı. Deniz saksıyı daha güneşli bir yere taşıdı. Bir sabah küçük beyaz bir çiçek gördü. Artık balkona geldiğinde önce telefonuna değil, bitkisine bakıyordu.\n\nYaz sonunda bitki yeni tohumlar verdi. Deniz bunları bir zarfa koydu ve üzerine tarihi yazdı. Sonra zarfı arkadaşına hediye etti. Küçük bir tohum, iki insan arasında yeni bir hikâye başlatmıştı.",
+    "questions": [
+      {
+        "prompt": "Deniz tohumları nerede buldu?",
+        "options": ["Okulda", "Büyükannesinin balkonunda", "Parkta"],
+        "correct": 1
+      },
+      {
+        "prompt": "İlk filiz ne zaman çıktı?",
+        "options": ["Bir hafta sonra", "Bir yıl sonra", "Aynı gün"],
+        "correct": 0
+      },
+      {
+        "prompt": "Deniz yeni tohumları ne yaptı?",
+        "options": ["Attı", "Arkadaşına verdi", "Pişirdi"],
+        "correct": 1
+      }
+    ]
+  },
+  {
+    "id": "ar-library",
+    "language": "ar",
+    "title": "نافذة على الحي",
+    "difficulty": "intermediate",
+    "category": "culture",
+    "body": "في شارع هادئ، افتتحت مريم مكتبة صغيرة. لم تكن تبيع الكتب، بل كانت تتيح للجيران استعارتها مجانًا. وضعت عند الباب طاولة خشبية وكُرسيين، وكتبت على لوحة: «لكل قارئ حكاية».\n\nفي البداية، جاء عدد قليل من الناس. كان بعضهم يبحث عن رواية، وبعضهم يريد مكانًا هادئًا للدراسة. لاحظت مريم أن الأطفال يختارون الكتب ذات الصور الملونة، بينما يسأل الكبار عن تاريخ المدينة. لذلك خصصت رفًا لكتب الحي وذكرياته.\n\nبعد شهر، اقترح أحد الزوار لقاءً أسبوعيًا. يجلب كل شخص قصة سمعها من عائلته، ثم يرويها للآخرين. تحولت اللقاءات إلى فرصة للتعارف بين أجيال مختلفة. تعلم الأطفال أسماء الشوارع القديمة، واكتشف الكبار كيف يرى الصغار مدينتهم.\n\nلم تكن المكتبة كبيرة، لكنها فتحت نافذة جديدة على الحي. أدركت مريم أن قيمة المكان لا تقاس بعدد كتبه فقط، بل بالعلاقات التي تنمو فيه. وفي نهاية كل لقاء، كان الزوار يعيدون الكراسي إلى أماكنها ويتفقون على موعد جديد.",
+    "questions": [
+      {
+        "prompt": "ماذا تتيح المكتبة للجيران؟",
+        "options": ["شراء الطعام", "استعارة الكتب مجانًا", "إصلاح الهواتف"],
+        "correct": 1
+      },
+      {
+        "prompt": "ما الكتب التي اختارها الأطفال؟",
+        "options": ["الكتب ذات الصور الملونة", "كتب الطبخ فقط", "القواميس فقط"],
+        "correct": 0
+      },
+      {
+        "prompt": "كم مرة اقترح الزائر إقامة اللقاء؟",
+        "options": ["كل يوم", "كل أسبوع", "كل سنة"],
+        "correct": 1
+      }
+    ]
+  }
+]
