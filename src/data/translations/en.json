@@ -275,5 +275,14 @@
   "guideDraggable": "Draggable guide",
   "guideReset": "Reset to center",
   "guideOpacity": "Guide opacity",
-  "guideThickness": "Guide thickness"
+  "guideThickness": "Guide thickness",
+  "textDisplay": "Text display",
+  "showAllText": "Show All Text",
+  "hideTextBelowGuide": "Hide Text Below Guide",
+  "maskStyle": "Mask style",
+  "hardMask": "Hard",
+  "gradientMask": "Gradient",
+  "maskTransitionHeight": "Mask Transition Height (px)",
+  "maskOpacity": "Mask Opacity",
+  "maskOpacityHint": "At 100% opacity, text is fully hidden. Lower values intentionally reveal text. The gradient fades below the guide."
 }

@@ -275,5 +275,14 @@
   "guideDraggable": "Çizgi sürüklenebilir",
   "guideReset": "Ortaya sıfırla",
   "guideOpacity": "Çizgi opaklığı",
-  "guideThickness": "Çizgi kalınlığı"
+  "guideThickness": "Çizgi kalınlığı",
+  "textDisplay": "Metin görünümü",
+  "showAllText": "Tüm metni göster",
+  "hideTextBelowGuide": "Çizginin altındaki metni gizle",
+  "maskStyle": "Maske türü",
+  "hardMask": "Keskin",
+  "gradientMask": "Gradyan",
+  "maskTransitionHeight": "Maske geçiş yüksekliği (px)",
+  "maskOpacity": "Maske opaklığı",
+  "maskOpacityHint": "%100 opaklık metni tamamen gizler. Daha düşük değerler metni görünür yapar. Gradyan çizginin altında kaybolur."
 }

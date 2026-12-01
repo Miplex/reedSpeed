@@ -1,3 +1,4 @@
+import { maskDefaults, validMask } from "./readingMask";
 import { guideDefaults, validGuide } from "./guide";
 import { footerDefaults, validFooter } from "./footer";
 /** Raw UTF-16 ranges for DOM Range; code-point offsets remain available for notes. */
@@ -73,6 +74,7 @@ export const backgrounds = [
 export const readingDefaults = {
   ...footerDefaults,
   ...guideDefaults,
+  ...maskDefaults,
   readingMode: "auto",
   scrollSpeed: 180,
   textWidth: 680,
@@ -85,6 +87,7 @@ export function validReadingPreferences(p) {
   return (
     validFooter(p) &&
     validGuide(p) &&
+    validMask(p) &&
     (p.readingMode === undefined ||
       ["auto", "standard"].includes(p.readingMode)) &&
     (p.scrollSpeed === undefined ||

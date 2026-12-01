@@ -275,5 +275,14 @@
   "guideDraggable": "Разрешить перетаскивание",
   "guideReset": "Вернуть в центр",
   "guideOpacity": "Непрозрачность линии",
-  "guideThickness": "Толщина линии"
+  "guideThickness": "Толщина линии",
+  "textDisplay": "Отображение текста",
+  "showAllText": "Показывать весь текст",
+  "hideTextBelowGuide": "Скрывать текст ниже линии",
+  "maskStyle": "Тип маски",
+  "hardMask": "Резкая",
+  "gradientMask": "Градиентная",
+  "maskTransitionHeight": "Высота перехода маски (px)",
+  "maskOpacity": "Непрозрачность маски",
+  "maskOpacityHint": "При непрозрачности 100% текст полностью скрыт. Меньшие значения делают его видимым. Градиент затухает ниже линии."
 }

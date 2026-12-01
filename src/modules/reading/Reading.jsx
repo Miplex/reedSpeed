@@ -1,3 +1,4 @@
+import { readingMaskStyle } from "../../core/readingMask";
 import ReadingGuide from "./ReadingGuide";
 import { guideContentY } from "../../core/guide";
 import { footerHeight, footerModes, footerBounds } from "../../core/footer";
@@ -198,6 +199,7 @@ export default function Reading({
   }
   function previewGuide(value) {
     guidePosition.current = value;
+    area.current?.style.setProperty("--mask-guide-position", `${value}%`);
     refreshGuide();
   }
   function guideActivity(dragging) {
@@ -741,6 +743,32 @@ export default function Reading({
             </Button>
             {range("guideOpacity", 0.1, 1, 0.05)}
             {range("guideThickness", 1, 6, 1)}
+            <Select
+              label={t("textDisplay")}
+              value={prefs.textDisplay}
+              onChange={(e) => updateSettings({ textDisplay: e.target.value })}
+            >
+              <option value="normal">{t("showAllText")}</option>
+              <option value="maskBelow">{t("hideTextBelowGuide")}</option>
+            </Select>
+            {prefs.textDisplay === "maskBelow" && (
+              <>
+                <Select
+                  label={t("maskStyle")}
+                  value={prefs.maskStyle}
+                  onChange={(e) =>
+                    updateSettings({ maskStyle: e.target.value })
+                  }
+                >
+                  <option value="hard">{t("hardMask")}</option>
+                  <option value="gradient">{t("gradientMask")}</option>
+                </Select>
+                {prefs.maskStyle === "gradient" &&
+                  range("maskTransitionHeight", 0, 200, 1)}
+                {range("maskOpacity", 0, 1, 0.05)}
+                <p className="small">{t("maskOpacityHint")}</p>
+              </>
+            )}
           </fieldset>
           {range("footerOpacity", 0.35, 1, 0.05)}
           <label className="prompter-check">
@@ -835,6 +863,11 @@ export default function Reading({
             <div
               ref={area}
               className="prompter-viewport"
+              style={{
+                "--mask-guide-position": `${prefs.guidePosition}%`,
+                "--mask-guide-thickness": `${prefs.guideThickness}px`,
+                ...readingMaskStyle(prefs),
+              }}
               tabIndex={0}
               onScroll={manualScroll}
               onTouchStart={(e) => {
