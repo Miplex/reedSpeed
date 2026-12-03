@@ -1,0 +1,9 @@
+{
+  "appId": "com.miplex.readspeed",
+  "appName": "ReadSpeed",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
