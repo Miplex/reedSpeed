@@ -1,0 +1,59 @@
+.has-block-navigation {
+  --block-navigation-height: 72px;
+}
+.prompter-reading-surface.has-block-navigation > .prompter-viewport {
+  height: calc(100% - var(--block-navigation-height));
+}
+.has-block-navigation > .block-display {
+  bottom: var(--block-navigation-height);
+}
+.has-block-navigation .block-display {
+  touch-action: pan-y;
+}
+.block-navigation {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--block-navigation-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  color: var(--reading-text);
+  background: var(--reading-background);
+  border-top: 1px solid var(--reading-divider);
+}
+.prompter .block-navigation .icon-button {
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  color: var(--reading-text);
+}
+.block-navigation-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  text-align: center;
+  min-width: 0;
+}
+.block-navigation-status span {
+  font-size: 11px;
+  color: var(--reading-muted);
+}
+.block-navigation button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (max-width: 500px) {
+  .block-navigation {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .block-navigation-status {
+    flex: 1;
+    font-size: 11px;
+  }
+}

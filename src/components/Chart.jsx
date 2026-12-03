@@ -1,3 +1,4 @@
+import { translate, directionFor } from "../services/localization";
 import React, { useEffect, useRef } from "react";
 import Chart from "chart.js/auto";
 export default function ProgressChart({
@@ -36,6 +37,7 @@ export default function ProgressChart({
       );
       datasets = [
         {
+          label: translate(language, "sessions"),
           data: keys.map((k) => groups[k]),
           backgroundColor: colors[0],
           borderRadius: 5,
@@ -55,7 +57,7 @@ export default function ProgressChart({
           sorted.some((s) => s.language === l && s[metric] !== null),
         )
         .map((l, i) => ({
-          label: l.toUpperCase(),
+          label: translate(language, "language" + l),
           data: sorted.map((s) => (s.language === l ? s[metric] : null)),
           borderColor: colors[i],
           backgroundColor: colors[i] + "12",
@@ -71,11 +73,18 @@ export default function ProgressChart({
       type: bar ? "bar" : "line",
       data: { labels, datasets },
       options: {
+        locale: language === "ar" ? "ar-u-nu-arab" : language,
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
         plugins: {
+          tooltip: {
+            rtl: directionFor(language) === "rtl",
+            textDirection: directionFor(language),
+          },
           legend: {
+            rtl: directionFor(language) === "rtl",
+            textDirection: directionFor(language),
             display: !bar,
             position: "bottom",
             labels: {
@@ -88,6 +97,7 @@ export default function ProgressChart({
         },
         scales: {
           x: {
+            reverse: directionFor(language) === "rtl",
             grid: { display: false },
             ticks: {
               color: style.getPropertyValue("--muted"),
@@ -113,7 +123,13 @@ export default function ProgressChart({
   }, [sessions, metric, language, theme, bar]);
   return (
     <div className="chart-wrap">
-      <canvas ref={ref} role="img" aria-label={title} />
+      <canvas
+        ref={ref}
+        role="img"
+        aria-label={title}
+        lang={language}
+        dir={directionFor(language)}
+      />
     </div>
   );
 }

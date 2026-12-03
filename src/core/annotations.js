@@ -105,15 +105,32 @@ export function resolveAnnotation(a, body, contentKey) {
     : { status: "orphaned" };
 }
 export function textParagraphs(body) {
-  let start = 0;
-  return body.split("\n\n").map((body) => {
-    const p = { body, start, end: start + [...body].length };
-    start = p.end + 2;
-    return p;
-  });
+  // Keep the original delimiters: source offsets must not assume two LF units.
+  const boundary =
+    /(?:\r\n|\r(?!\n)|\n)[\t ]*(?:\r\n|\r(?!\n)|\n)(?:[\t ]*(?:\r\n|\r(?!\n)|\n))*/gu;
+  const paragraphs = [];
+  let from = 0,
+    start = 0;
+  const add = (end, separator) => {
+    const text = body.slice(from, end),
+      pointEnd = start + [...text].length;
+    paragraphs.push({
+      body: text,
+      start,
+      end: pointEnd,
+      utfStart: from,
+      utfEnd: end,
+      separator,
+    });
+    from = end + separator.length;
+    start = pointEnd + [...separator].length;
+  };
+  for (const match of body.matchAll(boundary)) add(match.index, match[0]);
+  add(body.length, "");
+  return paragraphs;
 }
 /** Convert DOM Range endpoints to code-point offsets in the unchanged original body. */
-export function selectedOffsets(article, selection) {
+export function selectedOffsets(article, selection, mapOffset) {
   if (!article || !selection || selection.isCollapsed || !selection.rangeCount)
     return null;
   const range = selection.getRangeAt(0);
@@ -129,7 +146,12 @@ export function selectedOffsets(article, selection) {
     const prefix = paragraph.ownerDocument.createRange();
     prefix.selectNodeContents(paragraph);
     prefix.setEnd(node, offset);
-    return Number(paragraph.dataset.start) + [...prefix.toString()].length;
+    return (
+      Number(paragraph.dataset.start) +
+      (mapOffset
+        ? mapOffset(paragraph, prefix.toString().length)
+        : [...prefix.toString()].length)
+    );
   };
   const start = endpoint(range.startContainer, range.startOffset),
     end = endpoint(range.endContainer, range.endOffset);

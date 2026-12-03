@@ -66,7 +66,16 @@ export class ChunkWriter {
       metadata,
     };
     try {
-      await this.storage.db.textChunks.put(row);
+      await this.storage.db.transaction(
+        "rw",
+        [this.storage.db.textChunks, this.storage.db.importJobs],
+        async () => {
+          const job = await this.storage.db.importJobs.get(this.key);
+          if (!job || job.textId !== this.metadata.id)
+            throw Error("importCancelled");
+          await this.storage.db.textChunks.put(row);
+        },
+      );
     } catch (e) {
       throw resourceError(e);
     }
@@ -75,6 +84,31 @@ export class ChunkWriter {
     this.words += metrics.words;
     this.characters += metrics.characters;
     this.points += [...content].length;
+  }
+  async relabel(language, analyze) {
+    let words = 0;
+    for (let i = 0; i < this.index; i++) {
+      const row = await this.storage.db.textChunks.get(`${this.key}:${i}`);
+      if (!row) throw Error("importCancelled");
+      const metrics = await analyze(row.content, language);
+      await this.storage.db.transaction(
+        "rw",
+        [this.storage.db.textChunks, this.storage.db.importJobs],
+        async () => {
+          if (!(await this.storage.db.importJobs.get(this.key)))
+            throw Error("importCancelled");
+          await this.storage.db.textChunks.put({
+            ...row,
+            language,
+            wordStart: words,
+            wordCount: metrics.words,
+          });
+        },
+      );
+      words += metrics.words;
+    }
+    this.words = words;
+    this.metadata.language = language;
   }
   finish(extra = {}) {
     if (!this.words) throw Error("noExtractableText");

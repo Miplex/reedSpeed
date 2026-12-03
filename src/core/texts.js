@@ -68,6 +68,7 @@ export function validateTextState(state) {
     !state.id ||
     state.id.length > 200 ||
     typeof state.favorite !== "boolean" ||
+    (state.deleted !== undefined && typeof state.deleted !== "boolean") ||
     !Number.isFinite(state.progress) ||
     state.progress < 0 ||
     state.progress > 100 ||

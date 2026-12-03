@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "ReadSpeed — Практика чтения",
+  "short_name": "ReadSpeed",
+  "description": "Тренировка скорости чтения и понимания. Локально и конфиденциально.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FC",
+  "theme_color": "#5268E8",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "ru",
+  "dir": "ltr"
+}

@@ -1,3 +1,4 @@
+import { directionFor } from "../../services/localization";
 import React, { useEffect, useState } from "react";
 import { contentIndex } from "../../services/contentStore";
 import { storage } from "../../services/storage";
@@ -39,9 +40,13 @@ export default function ContentSource({ text, t }) {
         dir={text.language === "ar" ? "rtl" : "ltr"}
       >
         {error ? (
-          <p>{t("error")}</p>
+          <p dir={directionFor(t.locale)} lang={t.locale}>
+            {t("error")}
+          </p>
         ) : text.chunked && !chunks ? (
-          <p>{t("loading")}</p>
+          <p dir={directionFor(t.locale)} lang={t.locale}>
+            {t("loading")}
+          </p>
         ) : (
           <p style={{ whiteSpace: "pre-wrap" }}>
             {text.chunked ? content : text.body}
@@ -55,7 +60,7 @@ export default function ContentSource({ text, t }) {
             disabled={!index}
             onClick={() => setIndex(index - 1)}
           >
-            {t("back")}
+            {t("previousSection")}
           </Button>
           <span>
             {index + 1} / {chunks.length}
@@ -65,7 +70,7 @@ export default function ContentSource({ text, t }) {
             disabled={index >= chunks.length - 1}
             onClick={() => setIndex(index + 1)}
           >
-            {t("next")}
+            {t("nextSection")}
           </Button>
         </div>
       )}

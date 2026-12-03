@@ -194,7 +194,7 @@ export function TextCard({
             <span className="dot">·</span>
             {Math.max(1, Math.ceil(analysis.words / 180))} {t("min")}
           </span>
-          <ArrowRight size={19} />
+          <ArrowRight className="directional-icon" size={19} />
         </div>
         {footer}
       </div>

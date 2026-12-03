@@ -79,7 +79,7 @@ export default function Dashboard({
           <Button onClick={() => (draft ? resume() : onOpen(recommended))}>
             <Play size={16} fill="currentColor" />
             {t(draft ? "continue" : "start")}
-            <ArrowRight size={18} />
+            <ArrowRight className="directional-icon" size={18} />
           </Button>
         </div>
         <div className="book-scene" aria-hidden="true">
@@ -101,7 +101,7 @@ export default function Dashboard({
       <div className="section-heading">
         <h2>{t("yourProgress")}</h2>
         <span className="muted small">
-          {settings.readingLanguage.toUpperCase()} · {t("allTime")}
+          {t("language" + settings.readingLanguage)} · {t("allTime")}
         </span>
       </div>
       <div className="metrics-grid">
@@ -153,7 +153,7 @@ export default function Dashboard({
               action={
                 <Button variant="secondary" onClick={() => onOpen(recommended)}>
                   {t("start")}
-                  <ArrowUpRight size={16} />
+                  <ArrowUpRight className="directional-icon" size={16} />
                 </Button>
               }
             />
@@ -166,7 +166,7 @@ export default function Dashboard({
           </div>
           {same.length ? (
             <>
-              <Badge>{same[0].language.toUpperCase()}</Badge>
+              <Badge>{t("language" + same[0].language)}</Badge>
               <h3 dir="auto" lang={same[0].language}>
                 {same[0].title}
               </h3>
@@ -183,7 +183,7 @@ export default function Dashboard({
                 onClick={() => navigate("statistics")}
               >
                 {t("statistics")}
-                <ArrowRight size={16} />
+                <ArrowRight className="directional-icon" size={16} />
               </Button>
             </>
           ) : (
@@ -201,7 +201,7 @@ export default function Dashboard({
         <h2>{t("recommended")}</h2>
         <Button variant="text" onClick={() => navigate("library")}>
           {t("viewAll")}
-          <ArrowRight size={17} />
+          <ArrowRight className="directional-icon" size={17} />
         </Button>
       </div>
       <div className="recommend-grid">

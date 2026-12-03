@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, it, expect } from "vitest";
-import { translate } from "../src/services/localization";
+import { translate, createTranslator } from "../src/services/localization";
 import { defaults } from "../src/services/storage";
 import Goals, { GoalEditor } from "../src/modules/goals/Goals";
 import QuestionEditor from "../src/modules/library/QuestionEditor";
@@ -12,9 +12,9 @@ import { snapshotText } from "../src/core/history";
 import catalog from "../src/data/texts/catalog";
 const noop = () => {};
 describe("Iteration 2 localization and rendering", () => {
-  for (const lang of ["ru", "en", "tr"])
+  for (const lang of ["ru", "en", "tr", "ar"])
     it(`renders all added forms and details in ${lang} with Arabic content`, () => {
-      const t = (key) => translate(lang, key),
+      const t = createTranslator(lang),
         text = {
           ...catalog[3],
           id: "custom",

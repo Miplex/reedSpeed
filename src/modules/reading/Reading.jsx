@@ -1,6 +1,33 @@
+import { formatNumber } from "../../services/localization";
+import {
+  resolveSurface,
+  surfaceStyle,
+  pickSurface,
+} from "../../core/readingSurface";
+import ReadingSurfaceControls from "./ReadingSurfaceControls";
+import {
+  hasBlockNavigation,
+  navigationTarget,
+} from "../../core/blockNavigation";
+import BlockNavigation from "./BlockNavigation";
+import { effectivePresentation } from "../../core/presentation";
+import PresentationControls from "./PresentationControls";
+import BookView from "./BookView";
+import FocusView from "./FocusView";
+import { readingProgress } from "../../core/progress";
+import { arabicProjection } from "../../core/arabic";
+import BlockControls from "./BlockControls";
+import BlockDisplay from "./BlockDisplay";
+import {
+  makeBlocks,
+  blockAt,
+  blockTarget,
+  advanceBlocks,
+  isDiscrete,
+  movingWindowStyle,
+} from "../../core/blocks";
 import { readingMaskStyle } from "../../core/readingMask";
 import ReadingGuide from "./ReadingGuide";
-import { guideContentY } from "../../core/guide";
 import { footerHeight, footerModes, footerBounds } from "../../core/footer";
 import React, {
   useEffect,
@@ -43,16 +70,16 @@ import {
   wordRanges,
   buildGeometry,
   interpolate,
-  wordsAtLine,
   clampSpeed,
   readingDefaults,
+  pickReadingPreferences,
 } from "../../core/prompter";
 
 export default function Reading({
   text,
   draft,
   settings,
-  updateSettings,
+  updateSettings: updateGlobalSettings,
   t,
   onSave,
   onFinish,
@@ -66,6 +93,7 @@ export default function Reading({
   documentMeta = null,
   windowInfo = null,
   windowVersion = 0,
+  windowBlockEdge = null,
   resumeWindow = false,
   resetWindowRate = false,
   onWindowShift,
@@ -73,9 +101,51 @@ export default function Reading({
   onSeekOffset,
   onLoadWhole,
 }) {
-  const prefs = { ...readingDefaults, ...settings };
-  const guidePosition = useRef(prefs.guidePosition),
-    guideDragging = useRef(false);
+  const [documentPrefs, setDocumentPrefs] = useState(() => {
+    const saved = pickReadingPreferences(draft.readingPreferences || {});
+    if (
+      saved.blockWindowLines === undefined &&
+      saved.blockWindowHeight !== undefined
+    )
+      saved.blockWindowLines = Math.max(
+        1,
+        Math.min(
+          30,
+          Math.round(
+            saved.blockWindowHeight /
+              ((saved.fontSize || settings.fontSize || 20) *
+                (saved.lineHeight || settings.lineHeight || 1.9)),
+          ),
+        ),
+      );
+    return saved;
+  });
+  const prefs = { ...readingDefaults, ...settings, ...documentPrefs };
+  const surfacePrefs = resolveSurface(settings, documentPrefs);
+  const blockNavigation = hasBlockNavigation(prefs);
+  const discrete = isDiscrete(prefs);
+  const view = effectivePresentation(prefs);
+  const bookNavigation = useRef(null);
+  const blocksRef = useRef([]),
+    blockWait = useRef(draft.blockWait || 0);
+  const [blocks, setBlocks] = useState([]),
+    [blockIndex, setBlockIndex] = useState(0);
+  function updateSettings(patch) {
+    if (patch.readingMode || patch.blockVariant) {
+      pause();
+      blockWait.current = 0;
+    }
+    setDocumentPrefs((previous) => ({
+      ...previous,
+      ...pickReadingPreferences(patch),
+    }));
+    if (patch.theme !== undefined)
+      return updateGlobalSettings({ theme: patch.theme });
+  }
+  useEffect(() => {
+    persist();
+  }, [documentPrefs]);
+  const guideDragging = useRef(false);
   const operations = useRef({}),
     countRef = useRef(0),
     shifting = useRef(false);
@@ -100,17 +170,29 @@ export default function Reading({
   );
   countRef.current = words.length;
   const paragraphs = useMemo(() => textParagraphs(text.body), [text.body]);
+  const presentation = useMemo(
+    () =>
+      paragraphs.map((p) =>
+        arabicProjection(p.body, text.language, prefs.arabicHarakat),
+      ),
+    [paragraphs, text.language, prefs.arabicHarakat],
+  );
   const geometry = useRef([]),
-    position = useRef(draft.wordPosition ?? 0),
+    position = useRef(
+      readingProgress(draft.wordPosition ?? 0, words.length).wordPosition,
+    ),
     beat = useRef(0),
     expectedScroll = useRef(0),
     measured = useRef(false);
-  const active = useRef(autoStart),
+  const pendingPlay = useRef(autoStart),
+    fontsReady = useRef(false);
+  const [ready, setReady] = useState(false);
+  const active = useRef(false),
     prefsRef = useRef(prefs),
     callbacks = useRef({ onSave });
   prefsRef.current = prefs;
   callbacks.current = { onSave };
-  const [paused, setPaused] = useState(!autoStart),
+  const [paused, setPaused] = useState(true),
     [seconds, setSeconds] = useState((draft.elapsed || 0) / 1000),
     [read, setRead] = useState(Math.floor(position.current));
   const [panel, setPanel] = useState(false),
@@ -119,8 +201,11 @@ export default function Reading({
     [busy, setBusy] = useState(false),
     [selection, setSelection] = useState(null),
     [notes, setNotes] = useState(false);
+  function ratePosition() {
+    return position.current + baseWord;
+  }
   const rateOrigin = useRef({
-    position: position.current + baseWord,
+    position: ratePosition(),
     seconds: (draft.elapsed || 0) / 1000,
   });
   const paceSeconds = seconds - rateOrigin.current.seconds;
@@ -162,11 +247,29 @@ export default function Reading({
     };
   }, []);
   const totalWords = windowInfo?.totalWords || words.length,
-    globalRead = baseWord + read;
-  const percent = totalWords ? (globalRead / totalWords) * 100 : 0;
+    globalRead = readingProgress(
+      read,
+      windowInfo?.totalWords || words.length,
+      baseWord,
+    ).read;
+  const percent = readingProgress(
+    position.current,
+    totalWords,
+    baseWord,
+  ).percent;
   function snapshot() {
     return {
       ...engine.current.snapshot(),
+      readingPreferences: pickReadingPreferences(prefsRef.current),
+      blockWait: blockWait.current,
+      blockTailBeat: 0,
+      blockPosition: {
+        index: blockAt(blocksRef.current, position.current),
+        startWord:
+          baseWord +
+          (blocksRef.current[blockAt(blocksRef.current, position.current)]
+            ?.start || 0),
+      },
       wordPosition: position.current,
       scroll: words.length
         ? Math.min(100, (position.current / words.length) * 100)
@@ -177,30 +280,31 @@ export default function Reading({
     callbacks.current.onSave?.(operations.current.snapshot());
   }
   function pause() {
+    if (pendingPlay.current) onLaunched?.();
+    pendingPlay.current = false;
     engine.current.pause();
     active.current = false;
     setPaused(true);
     setSeconds(engine.current.timer.seconds());
     persist();
   }
-  function refreshGuide() {
+  function refreshProgress() {
     if (!area.current || !measured.current) return;
-    setRead(
-      wordsAtLine(
-        geometry.current,
-        guideContentY(
-          area.current.scrollTop,
-          area.current.clientHeight,
-          guidePosition.current,
-          prefsRef.current.guideThickness,
-        ),
-      ),
-    );
+    setRead(readingProgress(position.current, words.length).read);
+    if (isDiscrete(prefsRef.current))
+      setBlockIndex(blockAt(blocksRef.current, position.current));
+  }
+  function startWhenReady() {
+    if (!pendingPlay.current || !measured.current || !fontsReady.current)
+      return;
+    pendingPlay.current = false;
+    engine.current.resume();
+    active.current = true;
+    setPaused(false);
+    onLaunched?.();
   }
   function previewGuide(value) {
-    guidePosition.current = value;
     area.current?.style.setProperty("--mask-guide-position", `${value}%`);
-    refreshGuide();
   }
   function guideActivity(dragging) {
     guideDragging.current = dragging;
@@ -208,11 +312,11 @@ export default function Reading({
     if (!dragging && active.current && prefs.footerAutoHide && !panel && !notes)
       hideTimer.current = setTimeout(() => setChromeHidden(true), 3000);
   }
-  useLayoutEffect(() => {
-    guidePosition.current = prefs.guidePosition;
-    refreshGuide();
-  }, [prefs.guidePosition, prefs.guideThickness]);
   function renderPosition() {
+    if (isDiscrete(prefsRef.current)) {
+      refreshProgress();
+      return;
+    }
     const y = interpolate(geometry.current, beat.current, "beat", "y");
     const line = area.current.clientHeight * 0.38;
     expectedScroll.current = Math.max(0, y - line);
@@ -223,9 +327,10 @@ export default function Reading({
       "beat",
       "word",
     );
-    refreshGuide();
+    refreshProgress();
   }
-  function seek(value) {
+  function seek(value, keepRate = false) {
+    blockWait.current = 0;
     if (onSeekGlobal && (value < 0 || value > words.length)) {
       const running = active.current;
       pause();
@@ -244,18 +349,111 @@ export default function Reading({
       "beat",
     );
     renderPosition();
-    rateOrigin.current = {
-      position: position.current + baseWord,
-      seconds: engine.current.timer.seconds(),
-    };
-    persist();
+    if (!keepRate)
+      rateOrigin.current = {
+        position: ratePosition(),
+        seconds: engine.current.timer.seconds(),
+      };
+    if (!isDiscrete(prefsRef.current) || !maybeShift()) persist();
+  }
+  function seekPresentation(value) {
+    if (onSeekGlobal && (value < 0 || value > words.length)) {
+      const running = active.current;
+      pause();
+      onSeekGlobal(
+        Math.max(
+          0,
+          Math.min(
+            totalWords,
+            value < 0 ? baseWord - 1 : baseWord + words.length,
+          ),
+        ),
+        snapshot(),
+        running,
+      );
+      return;
+    }
+    seek(value);
+  }
+  function navigateBlock(action) {
+    const list = blocksRef.current;
+    if (!list.length) return;
+    const index = blockAt(list, position.current);
+    let globalTarget = null;
+    if (action === "first" && baseWord > 0) globalTarget = 0;
+    else if (action === "last" && baseWord + words.length < totalWords)
+      globalTarget = totalWords - 1;
+    else if (action === "previous" && index === 0 && baseWord > 0)
+      globalTarget = baseWord - 1;
+    else if (
+      action === "next" &&
+      index === list.length - 1 &&
+      baseWord + words.length < totalWords
+    )
+      globalTarget = baseWord + words.length;
+    if (globalTarget !== null && onSeekGlobal) {
+      const running = active.current;
+      pause();
+      onSeekGlobal(globalTarget, snapshot(), running, "blockStart");
+      return;
+    }
+    seek(navigationTarget(list, position.current, action));
+  }
+  function stepBlock(direction) {
+    if (hasBlockNavigation(prefsRef.current)) {
+      navigateBlock(direction > 0 ? "next" : "previous");
+      return;
+    }
+    if (effectivePresentation(prefsRef.current) === "book") {
+      bookNavigation.current?.(direction);
+      return;
+    }
+    if (!isDiscrete(prefsRef.current)) {
+      seek(position.current + direction * 20);
+      return;
+    }
+    const target = blockTarget(
+      blocksRef.current,
+      position.current,
+      direction,
+      baseWord,
+    );
+    if (direction < 0 && target < 0 && baseWord > 0 && onSeekGlobal) {
+      const running = active.current;
+      pause();
+      onSeekGlobal(Math.max(0, baseWord - 1), snapshot(), running);
+    } else seek(target, direction > 0);
+  }
+  function advanceDiscrete(dt) {
+    const next = advanceBlocks(
+      position.current,
+      blockWait.current,
+      dt,
+      words,
+      blocksRef.current,
+      prefsRef.current,
+    );
+    position.current = next.position;
+    blockWait.current = next.wait;
+    refreshProgress();
+    if (!maybeShift() && position.current >= words.length) pause();
   }
   function toggle() {
     if (active.current) pause();
     else {
-      if (position.current >= words.length) seek(0);
+      if (position.current >= words.length) {
+        if (onSeekGlobal && baseWord > 0) {
+          onSeekGlobal(0, snapshot(), true);
+          return;
+        }
+        seek(0);
+      }
+      if (!measured.current || !fontsReady.current) {
+        pendingPlay.current = true;
+        return;
+      }
       rateOrigin.current = {
-        position: position.current + baseWord,
+        position: ratePosition(),
         seconds: engine.current.timer.seconds(),
       };
       engine.current.resume();
@@ -293,19 +491,19 @@ export default function Reading({
     const bounds = host.getBoundingClientRect();
     const nodes = [...article.current.querySelectorAll("p[data-start]")];
     const layouts = [];
-    let utfStart = 0,
-      wi = 0;
-    for (const p of nodes) {
+    let wi = 0;
+    for (const [pi, p] of nodes.entries()) {
+      const utfStart = paragraphs[pi].utfStart;
       const node = p.firstChild;
       if (node)
         while (
           wi < words.length &&
-          words[wi].start < utfStart + p.textContent.length
+          words[wi].start < utfStart + paragraphs[pi].body.length
         ) {
           const w = words[wi];
           const range = document.createRange();
-          range.setStart(node, w.start - utfStart);
-          range.setEnd(node, w.end - utfStart);
+          range.setStart(node, presentation[pi].toDisplay(w.start - utfStart));
+          range.setEnd(node, presentation[pi].toDisplay(w.end - utfStart));
           const rect = [...range.getClientRects()].at(-1);
           if (rect)
             layouts.push({
@@ -314,8 +512,20 @@ export default function Reading({
             });
           wi++;
         }
-      utfStart += p.textContent.length + 2;
     }
+    if (layouts.length !== words.length || host.clientHeight <= 0) return;
+    const displayBlocks = makeBlocks(
+      words,
+      paragraphs,
+      layouts,
+      prefsRef.current,
+      host.clientHeight,
+      parseFloat(getComputedStyle(article.current).lineHeight),
+      baseWord,
+    );
+    blocksRef.current = displayBlocks;
+    setBlocks(displayBlocks);
+    setBlockIndex(blockAt(displayBlocks, position.current));
     geometry.current = buildGeometry(
       layouts,
       parseFloat(getComputedStyle(article.current).lineHeight),
@@ -329,6 +539,12 @@ export default function Reading({
         );
       else if (draft.wordPosition === undefined)
         position.current = (words.length * (draft.scroll || 0)) / 100;
+      if (
+        windowBlockEdge === "blockStart" &&
+        hasBlockNavigation(prefsRef.current)
+      )
+        position.current =
+          displayBlocks[blockAt(displayBlocks, position.current)]?.start || 0;
       delete engine.current.draft.anchorOffset;
       measured.current = true;
     } else position.current = keep;
@@ -339,17 +555,15 @@ export default function Reading({
       "beat",
     );
     renderPosition();
+    setReady(fontsReady.current);
+    startWhenReady();
   }
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const current = engine.current;
-    if (autoStart) {
-      current.resume();
-      onLaunched?.();
-    }
     const capture = () => {
-      const offsets = selectedOffsets(article.current, window.getSelection());
+      const offsets = operations.current.selectionOffsets();
       if (offsets)
         setSelection({
           start: offsets.start + (operations.current.basePoint || 0),
@@ -372,8 +586,11 @@ export default function Reading({
     observer.observe(area.current);
     observer.observe(article.current);
     let stopped = false;
-    document.fonts?.ready.then(() => {
-      if (!stopped) operations.current.measure();
+    (document.fonts?.ready || Promise.resolve()).then(() => {
+      if (!stopped) {
+        fontsReady.current = true;
+        operations.current.measure();
+      }
     });
     const interval = setInterval(() => {
       setSeconds(current.timer.seconds());
@@ -382,10 +599,13 @@ export default function Reading({
     let frame,
       last = null;
     const tick = (now) => {
-      if (
+      if (active.current && measured.current && isDiscrete(prefsRef.current)) {
+        const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
+        operations.current.advanceDiscrete(dt);
+      } else if (
         active.current &&
         measured.current &&
-        prefsRef.current.readingMode === "auto"
+        ["auto", "guided", "block"].includes(prefsRef.current.readingMode)
       ) {
         const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
         beat.current = Math.min(
@@ -395,7 +615,7 @@ export default function Reading({
         operations.current.renderPosition();
         if (
           !operations.current.maybeShift() &&
-          position.current >= countRef.current
+          operations.current.atPlaybackEnd()
         )
           operations.current.pause();
       }
@@ -424,20 +644,21 @@ export default function Reading({
     measured.current = false;
     if (resetWindowRate)
       rateOrigin.current = {
-        position: position.current + baseWord,
+        position: ratePosition(),
         seconds: engine.current.timer.seconds(),
       };
+    pendingPlay.current = resumeWindow;
     measure();
-    if (resumeWindow) {
-      engine.current.resume();
-      active.current = true;
-      setPaused(false);
-      onLaunched?.();
-    }
+    if (windowBlockEdge === "blockStart" && measured.current) persist();
   }, [windowVersion]);
   useEffect(() => {
     measure();
   }, [
+    prefs.arabicHarakat,
+    prefs.readingMode,
+    prefs.blockVariant,
+    prefs.blockLines,
+    prefs.blockGroupSize,
     prefs.fontSize,
     prefs.lineHeight,
     prefs.textWidth,
@@ -451,9 +672,9 @@ export default function Reading({
       if (document.fullscreenElement) await document.exitFullscreen();
       else if (root.current.requestFullscreen)
         await root.current.requestFullscreen();
-      else setError(t("fullscreenUnavailable"));
+      else setError("fullscreenUnavailable");
     } catch {
-      setError(t("fullscreenUnavailable"));
+      setError("fullscreenUnavailable");
     }
   }
   useEffect(() => {
@@ -484,7 +705,7 @@ export default function Reading({
         });
       } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
-        seek(position.current + (e.key === "ArrowRight" ? 20 : -20));
+        stepBlock(e.key === "ArrowRight" ? 1 : -1);
       } else if (e.key === "Home") {
         e.preventDefault();
         if (onSeekGlobal) onSeekGlobal(0, snapshot(), active.current);
@@ -498,6 +719,8 @@ export default function Reading({
     return () => document.removeEventListener("keydown", key);
   });
   function manualScroll() {
+    if (effectivePresentation(prefsRef.current) !== "continuous") return;
+    if (isDiscrete(prefsRef.current)) return;
     if (
       !measured.current ||
       Math.abs(area.current.scrollTop - expectedScroll.current) < 1
@@ -507,7 +730,7 @@ export default function Reading({
     beat.current = interpolate(geometry.current, y, "y", "beat");
     position.current = interpolate(geometry.current, y, "y", "word");
     expectedScroll.current = area.current.scrollTop;
-    refreshGuide();
+    refreshProgress();
     maybeShift();
   }
   async function finish() {
@@ -556,14 +779,14 @@ export default function Reading({
       });
       openNotes();
     } catch {
-      setError(t("error"));
+      setError("error");
     }
   }
   const touchStart = useRef(null);
   const range = (key, min, max, step) => (
     <label className="prompter-range">
       <span>
-        {t(key)} <output>{prefs[key]}</output>
+        {t(key)} <output>{formatNumber(prefs[key], t)}</output>
       </span>
       <input
         type="range"
@@ -583,12 +806,21 @@ export default function Reading({
     persist,
     snapshot,
     maybeShift,
+    advanceDiscrete,
+    atPlaybackEnd: () => position.current >= countRef.current,
+    selectionOffsets: () =>
+      selectedOffsets(article.current, window.getSelection(), (p, offset) => {
+        const pi = Number(p.dataset.paragraph);
+        return [
+          ...paragraphs[pi].body.slice(0, presentation[pi].toSource(offset)),
+        ].length;
+      }),
     basePoint,
   };
   return (
     <div
       ref={root}
-      className={`reading-mode prompter reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
+      className={`reading-mode prompter ${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
       onPointerMove={(e) => {
         if (
           e.pointerType !== "touch" &&
@@ -614,7 +846,7 @@ export default function Reading({
             onBack(snapshot());
           }}
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft className="directional-icon" size={18} />
           <span>{t("back")}</span>
         </Button>
         <span className="prompter-brand">
@@ -685,9 +917,21 @@ export default function Reading({
             >
               {text.sections.map((s) => (
                 <option key={s.start} value={s.start}>
-                  {s.page ?? s.title}
+                  {s.page !== undefined ? formatNumber(s.page, t) : s.title}
                 </option>
               ))}
+            </Select>
+          )}
+          {text.language === "ar" && (
+            <Select
+              label={t("arabicDisplay")}
+              value={prefs.arabicHarakat}
+              onChange={(e) =>
+                updateSettings({ arabicHarakat: e.target.value })
+              }
+            >
+              <option value="with">{t("withHarakat")}</option>
+              <option value="without">{t("withoutHarakat")}</option>
             </Select>
           )}
           <Select
@@ -697,7 +941,22 @@ export default function Reading({
           >
             <option value="auto">{t("autoScroll")}</option>
             <option value="standard">{t("standardReading")}</option>
+            <option value="guided">{t("guidedTeleprompter")}</option>
+            <option value="rsvp">{t("rsvp")}</option>
+            <option value="block">{t("blockReading")}</option>
           </Select>
+          <PresentationControls
+            prefs={prefs}
+            updateSettings={updateSettings}
+            t={t}
+          />
+          {prefs.readingMode === "block" && (
+            <BlockControls
+              prefs={prefs}
+              updateSettings={updateSettings}
+              t={t}
+            />
+          )}
           <Select
             label={t("footerMode")}
             value={prefs.footerMode}
@@ -709,67 +968,77 @@ export default function Reading({
               </option>
             ))}
           </Select>
-          <fieldset className="guide-settings">
-            <legend>{t("readingGuide")}</legend>
-            <label className="prompter-check">
-              <input
-                type="checkbox"
-                checked={prefs.guideVisible}
-                onChange={(e) =>
-                  updateSettings({ guideVisible: e.target.checked })
-                }
-              />
-              {t("guideVisible")}
-            </label>
-            <label className="prompter-check">
-              <input
-                type="checkbox"
-                checked={prefs.guideDraggable}
-                onChange={(e) =>
-                  updateSettings({ guideDraggable: e.target.checked })
-                }
-              />
-              {t("guideDraggable")}
-            </label>
-            {range("guidePosition", 0, 100, 1)}
-            <Button
-              variant="secondary"
-              onClick={() => {
-                previewGuide(50);
-                updateSettings({ guidePosition: 50 });
-              }}
-            >
-              {t("guideReset")}
-            </Button>
-            {range("guideOpacity", 0.1, 1, 0.05)}
-            {range("guideThickness", 1, 6, 1)}
-            <Select
-              label={t("textDisplay")}
-              value={prefs.textDisplay}
-              onChange={(e) => updateSettings({ textDisplay: e.target.value })}
-            >
-              <option value="normal">{t("showAllText")}</option>
-              <option value="maskBelow">{t("hideTextBelowGuide")}</option>
-            </Select>
-            {prefs.textDisplay === "maskBelow" && (
-              <>
-                <Select
-                  label={t("maskStyle")}
-                  value={prefs.maskStyle}
+          {!discrete && (
+            <fieldset className="guide-settings">
+              <legend>{t("readingGuide")}</legend>
+              <label className="prompter-check">
+                <input
+                  type="checkbox"
+                  checked={prefs.guideVisible}
                   onChange={(e) =>
-                    updateSettings({ maskStyle: e.target.value })
+                    updateSettings({ guideVisible: e.target.checked })
                   }
-                >
-                  <option value="hard">{t("hardMask")}</option>
-                  <option value="gradient">{t("gradientMask")}</option>
-                </Select>
-                {prefs.maskStyle === "gradient" &&
-                  range("maskTransitionHeight", 0, 200, 1)}
-                {range("maskOpacity", 0, 1, 0.05)}
-                <p className="small">{t("maskOpacityHint")}</p>
-              </>
-            )}
-          </fieldset>
+                />
+                {t("guideVisible")}
+              </label>
+              <label className="prompter-check">
+                <input
+                  type="checkbox"
+                  checked={prefs.guideDraggable}
+                  onChange={(e) =>
+                    updateSettings({ guideDraggable: e.target.checked })
+                  }
+                />
+                {t("guideDraggable")}
+              </label>
+              {range("guidePosition", 0, 100, 1)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  previewGuide(50);
+                  updateSettings({ guidePosition: 50 });
+                }}
+              >
+                {t("guideReset")}
+              </Button>
+              {range("guideOpacity", 0.1, 1, 0.05)}
+              {range("guideThickness", 1, 6, 1)}
+              {!(
+                prefs.readingMode === "block" && prefs.blockVariant === "D"
+              ) && (
+                <>
+                  <Select
+                    label={t("textDisplay")}
+                    value={prefs.textDisplay}
+                    onChange={(e) =>
+                      updateSettings({ textDisplay: e.target.value })
+                    }
+                  >
+                    <option value="normal">{t("showAllText")}</option>
+                    <option value="maskBelow">{t("hideTextBelowGuide")}</option>
+                  </Select>
+                  {prefs.textDisplay === "maskBelow" && (
+                    <>
+                      <Select
+                        label={t("maskStyle")}
+                        value={prefs.maskStyle}
+                        onChange={(e) =>
+                          updateSettings({ maskStyle: e.target.value })
+                        }
+                      >
+                        <option value="hard">{t("hardMask")}</option>
+                        <option value="gradient">{t("gradientMask")}</option>
+                      </Select>
+                      {prefs.maskStyle === "gradient" &&
+                        range("maskTransitionHeight", 0, 200, 1)}
+                      {range("maskOpacity", 0, 1, 0.05)}
+                      <p className="small">{t("maskOpacityHint")}</p>
+                    </>
+                  )}
+                </>
+              )}
+            </fieldset>
+          )}
           {range("footerOpacity", 0.35, 1, 0.05)}
           <label className="prompter-check">
             <input
@@ -794,19 +1063,26 @@ export default function Reading({
           {range("fontSize", 16, 64, 1)}
           {range("lineHeight", 1.2, 2.5, 0.1)}
           {range("textWidth", 320, 1000, 20)}
-          {range("paragraphSpacing", 0.5, 3, 0.25)}
+          {(!discrete ||
+            (prefs.readingMode === "block" && prefs.blockVariant !== "E")) &&
+            range("paragraphSpacing", 0.5, 3, 0.25)}
           {range("punctuationDelay", 0, 2, 0.1)}
-          <Select
-            label={t("textAlign")}
-            value={prefs.textAlign}
-            onChange={(e) => updateSettings({ textAlign: e.target.value })}
-          >
-            {["start", "center", "justify"].map((k) => (
-              <option key={k} value={k}>
-                {t(k === "start" ? "alignStart" : k)}
-              </option>
-            ))}
-          </Select>
+          {(!discrete ||
+            (prefs.readingMode === "block" && prefs.blockVariant !== "E")) && (
+            <>
+              <Select
+                label={t("textAlign")}
+                value={prefs.textAlign}
+                onChange={(e) => updateSettings({ textAlign: e.target.value })}
+              >
+                {["start", "center", "justify"].map((k) => (
+                  <option key={k} value={k}>
+                    {t(k === "start" ? "alignStart" : k)}
+                  </option>
+                ))}
+              </Select>
+            </>
+          )}
           <label className="prompter-check">
             <input
               type="checkbox"
@@ -816,6 +1092,23 @@ export default function Reading({
             {t("mirror")}
           </label>
           <Appearance settings={prefs} updateSettings={updateSettings} t={t} />
+          <ReadingSurfaceControls
+            settings={surfacePrefs}
+            documentOverride={documentPrefs.surfaceOverride === true}
+            onOverrideChange={(surfaceOverride) =>
+              updateSettings({
+                surfaceOverride,
+                ...(surfaceOverride ? pickSurface(surfacePrefs) : {}),
+              })
+            }
+            updateSettings={(patch) =>
+              updateSettings({ ...patch, surfaceOverride: true })
+            }
+            onSaveDefault={() =>
+              updateGlobalSettings(pickSurface(surfacePrefs))
+            }
+            t={t}
+          />
           <div className="prompter-note-actions">
             <Button variant="secondary" onClick={openNotes}>
               {t("savedPassages")} (
@@ -830,7 +1123,11 @@ export default function Reading({
           </div>
           <p className="small">{t("keyboardHelp")}</p>
         </aside>
-        <main className="prompter-stage" aria-label={t("readingArea")}>
+        <main
+          className="prompter-stage independent-reading-surface"
+          style={surfaceStyle(surfacePrefs)}
+          aria-label={t("readingArea")}
+        >
           <div className="prompter-caption">
             <span lang={text.language} dir="auto">
               {text.title}
@@ -842,16 +1139,30 @@ export default function Reading({
               {paused
                 ? t("paused")
                 : t(
-                    prefs.readingMode === "auto"
-                      ? "autoScroll"
-                      : "standardReading",
+                    prefs.readingMode === "block"
+                      ? "blockReading"
+                      : prefs.readingMode === "rsvp"
+                        ? "rsvp"
+                        : prefs.readingMode === "guided"
+                          ? "guidedTeleprompter"
+                          : prefs.readingMode === "auto"
+                            ? "autoScroll"
+                            : "standardReading",
                   )}
             </span>
           </div>
-          <div className="prompter-reading-surface">
+          <div
+            className={`prompter-reading-surface ${blockNavigation ? "has-block-navigation" : ""}`}
+            aria-busy={!ready}
+          >
+            {!ready && (
+              <div className="reading-loading" role="status">
+                {t("loading")}
+              </div>
+            )}
             <ReadingGuide
               position={prefs.guidePosition}
-              visible={prefs.guideVisible}
+              visible={view === "continuous" && !discrete && prefs.guideVisible}
               draggable={prefs.guideDraggable}
               opacity={prefs.guideOpacity}
               thickness={prefs.guideThickness}
@@ -862,13 +1173,17 @@ export default function Reading({
             />
             <div
               ref={area}
-              className="prompter-viewport"
+              className={`prompter-viewport ${view !== "continuous" ? "presentation-source" : ""} ${prefs.readingMode === "block" && prefs.blockVariant === "D" ? "focus-window-reading" : ""}`}
               style={{
                 "--mask-guide-position": `${prefs.guidePosition}%`,
                 "--mask-guide-thickness": `${prefs.guideThickness}px`,
-                ...readingMaskStyle(prefs),
+                "--focus-window-height": `${prefs.blockWindowLines === undefined ? prefs.blockWindowHeight : prefs.blockWindowLines * prefs.fontSize * prefs.lineHeight}px`,
+                ...(prefs.readingMode === "block" && prefs.blockVariant === "D"
+                  ? movingWindowStyle(prefs)
+                  : readingMaskStyle(prefs)),
               }}
-              tabIndex={0}
+              tabIndex={discrete || view !== "continuous" ? -1 : 0}
+              aria-hidden={discrete || view !== "continuous" || undefined}
               onScroll={manualScroll}
               onTouchStart={(e) => {
                 touchStart.current = [
@@ -902,12 +1217,78 @@ export default function Reading({
                 }}
               >
                 {paragraphs.map((p, i) => (
-                  <p key={i} data-start={p.start} data-end={p.end}>
-                    {p.body}
+                  <p
+                    key={i}
+                    data-paragraph={i}
+                    data-start={p.start}
+                    data-end={p.end}
+                  >
+                    {presentation[i].text}
                   </p>
                 ))}
               </article>
             </div>
+            {view === "book" && (
+              <BookView
+                body={text.body}
+                words={words}
+                position={read}
+                prefs={prefs}
+                language={text.language}
+                onSeek={seekPresentation}
+                t={t}
+                baseWord={baseWord}
+                totalWords={totalWords}
+                navigation={bookNavigation}
+              />
+            )}
+            {view === "focus" && (
+              <FocusView
+                body={text.body}
+                words={words}
+                position={read}
+                prefs={prefs}
+                language={text.language}
+                onSeek={seekPresentation}
+                t={t}
+                baseWord={baseWord}
+                totalWords={totalWords}
+              />
+            )}
+            {discrete && (
+              <BlockDisplay
+                body={text.body}
+                words={words}
+                blocks={blocks}
+                index={blockIndex}
+                prefs={prefs}
+                t={t}
+                language={text.language}
+                baseWord={baseWord}
+                readPosition={read}
+                running={!paused}
+                sections={text.sections || []}
+                basePoint={basePoint}
+                onNavigate={navigateBlock}
+              />
+            )}
+            {blockNavigation && (
+              <BlockNavigation
+                variant={prefs.blockVariant}
+                index={blockIndex}
+                total={blocks.length}
+                percent={percent}
+                previous={blocks.length > 0 && (blockIndex > 0 || baseWord > 0)}
+                next={
+                  blocks.length > 0 &&
+                  (blockIndex < blocks.length - 1 ||
+                    baseWord + words.length < totalWords)
+                }
+                navigate={navigateBlock}
+                t={t}
+                windowed={baseWord > 0 || totalWords > words.length}
+              />
+            )}
           </div>
         </main>
       </div>
@@ -1014,10 +1395,11 @@ export default function Reading({
               <RotateCcw size={19} />
             </IconButton>
             <IconButton
-              label={t("previous")}
-              onClick={() => seek(position.current - 20)}
+              label={t(discrete ? "previousBlock" : "previous")}
+              disabled={blockNavigation && blockIndex === 0 && baseWord === 0}
+              onClick={() => stepBlock(-1)}
             >
-              <SkipBack size={19} />
+              <SkipBack className="directional-icon" size={19} />
             </IconButton>
             <Button
               aria-label={t(paused ? "resume" : "pause")}
@@ -1029,10 +1411,15 @@ export default function Reading({
               <span>{t(paused ? "resume" : "pause")}</span>
             </Button>
             <IconButton
-              label={t("next")}
-              onClick={() => seek(position.current + 20)}
+              label={t(discrete ? "nextBlock" : "next")}
+              disabled={
+                blockNavigation &&
+                blockIndex >= blocks.length - 1 &&
+                baseWord + words.length >= totalWords
+              }
+              onClick={() => stepBlock(1)}
             >
-              <SkipForward size={19} />
+              <SkipForward className="directional-icon" size={19} />
             </IconButton>
             <Button
               variant="secondary"
@@ -1047,7 +1434,8 @@ export default function Reading({
           </div>
           <label className="prompter-speed">
             <span>
-              {t("targetWpm")} <output>{prefs.scrollSpeed}</output>
+              {t("targetWpm")}{" "}
+              <output>{formatNumber(prefs.scrollSpeed, t)}</output>
             </span>
             <input
               type="range"
@@ -1068,12 +1456,12 @@ export default function Reading({
             <span>
               {t("readWords")}{" "}
               <b>
-                {globalRead} / {totalWords}
+                {formatNumber(globalRead, t)} / {formatNumber(totalWords, t)}
               </b>
             </span>
             <span>
               {t("remainingWords")}{" "}
-              <b>{Math.max(0, totalWords - globalRead)}</b>
+              <b>{formatNumber(Math.max(0, totalWords - globalRead), t)}</b>
             </span>
             <span>
               {t("actualWpm")}{" "}
@@ -1082,10 +1470,7 @@ export default function Reading({
                   ? Math.max(
                       0,
                       Math.round(
-                        ((position.current +
-                          baseWord -
-                          rateOrigin.current.position) *
-                          60) /
+                        ((ratePosition() - rateOrigin.current.position) * 60) /
                           paceSeconds,
                       ),
                     )
@@ -1093,13 +1478,16 @@ export default function Reading({
               </b>
             </span>
             <span>
-              {t("positionProgress")} <b>{Math.round(percent)}%</b>
+              {t("positionProgress")}{" "}
+              <b>{formatNumber(Math.round(percent), t)}%</b>
             </span>
           </div>
-          <p className="prompter-disclaimer">{t("positionDisclaimer")}</p>
+          <p className="prompter-disclaimer">
+            {t(discrete ? "blockDisclaimer" : "positionDisclaimer")}
+          </p>
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
         </div>

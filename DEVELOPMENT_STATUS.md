@@ -1,6 +1,6 @@
 # Статус разработки
 
-Обновлено: 1 декабря 2026. Web MVP и Iteration 2 — Product Completeness реализованы. Текущая IndexedDB — v3; Reading Guide Text Mask: 114/114 тестов, production build проходит. Ниже сохранена история этапов; актуальные результаты — в конце документа.
+Обновлено: 3 декабря 2026. **Локализация RU/EN/TR/AR: 418 ключей на язык; 288/288 тестов, 23 файла; 18 браузерных регрессий и 4 локализационных сценария проходят; production build успешен.** Предыдущие реализации сохранены, IndexedDB v3 без миграций. Общая релизная готовность остаётся PARTIAL: физические устройства и полная матрица браузеров требуют отдельной проверки. Подробности — в [отчёте локализации](docs/INTERFACE_LOCALIZATION.md).
 
 ## Phase 1 — Design Foundation: выполнено
 
@@ -42,7 +42,7 @@
 - Установка предлагается только при доступном beforeinstallprompt.
 - Подпись готовности после регистрации/активации Service Worker.
 
-## Phase 6 — Quality Assurance
+## Phase 6 — Quality Assurance исходного MVP (исторический прогон)
 
 - **Unit/рендер/офлайн-обработчики: 27 тестов, 4 файла — проходят.**
 - **Production build: проходит.** Выходные файлы и SW находятся в dist/.
@@ -357,7 +357,6 @@ README, ARCHITECTURE и этот статус описывают Footer/viewport
 - Production build проходит. Сохраняется прежнее информационное предупреждение о PDF.js chunk ~501 KB.
 - Физический drag пальцем на iOS/Android не выполнялся; touch/pen проверены на уровне общего Pointer Events контроллера. Аппаратная приёмка остаётся отдельной проверкой.
 
-
 ## Reading Guide Text Mask — 1 декабря 2026
 
 Добавлена опциональная маска в настройках линии Guided Teleprompter:
@@ -383,3 +382,149 @@ README, ARCHITECTURE и этот статус описывают Footer/viewport
 - Проверены Auto Scroll, переход на 20 слов, Standard, изменение шрифта 28 → 40 px, Light/Dark Paper и Graphite, Expanded/Compact/Hidden footer и fullscreen. После resize граница сохраняет процент от новой высоты.
 - Reload восстановил тип маски, её параметры, положение линии и позицию чтения. Остальные палитры и языки покрыты рендер-тестами; отдельный визуальный прогон каждой комбинации не выполнялся.
 - **RSVP:** отдельного RSVP-режима в текущем проекте нет, поэтому этот пункт неприменим. Маска ограничена viewport компонента Reading.
+
+## Block Reading A–E — 2 декабря 2026
+
+### Аудит до изменения
+
+Прочитаны DEVELOPMENT_STATUS, ARCHITECTURE, Reading/ChunkedReading, ReadingEngine/Timer/TextAnalyzer, Word Tracking, SessionManager и Dexie/storage/contentStore. До этапа проходили 114 тестов в 16 файлах.
+
+| Режим до этапа      | Фактическое поведение                                                 | Результат                                                |
+| ------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| Standard Reading    | Ручной scroll viewport, общий таймер и guide word tracking            | Сохранён                                                 |
+| Auto Scroll         | Weighted beat/rAF, target WPM, пунктуация, Pause/Resume               | Сохранён                                                 |
+| Guided Teleprompter | Интерфейс Auto Scroll с draggable guide, mask, footer и fullscreen    | Сохранён; добавлен отдельный пункт выбора                |
+| RSVP                | В исходной версии отсутствовал, что зафиксировано в предыдущих этапах | Добавлен самостоятельный однословный режим отдельно от E |
+
+Схема БД осталась v3. Импорт, анализ текста и завершение сессий не заменялись.
+
+### Реализованные варианты
+
+- **A Paging:** реальные страницы по измеренным строкам/высоте viewport; Previous/Next, auto switching и задержка 0–10 s. Позиция сохраняется; reflow держит word anchor.
+- **B Chunk Reading:** 2/4/6/8 либо Custom 1–30 реальных строк. Ручное/автоматическое переключение, плавный переход с reduced-motion fallback, отдельное скрытие предыдущего/будущего контекста.
+- **C Paragraph Reading:** целые исходные абзацы и заголовки в их порядке; длинный абзац прокручивается внутри блока. Auto поддерживает видимость текущих строк без разрезания абзаца.
+- **D Moving Window:** окно 80–800 px вокруг перемещаемой Reading Guide; независимые Hide Previous/Hide Future. У верхней линии последняя строка продолжает движение до пересечения всех слов, с сохранением tail position.
+- **E RSVP Groups:** группы 1/2/3 слова, WPM, пунктуационные паузы, Pause/Resume, Previous/Next, восстановление. Самостоятельный RSVP использует одно слово независимо от E.
+
+### Общие управление, подсчёт и сохранение
+
+- Сохранены общие Footer Expanded/Compact/Hidden, Play/Pause/Resume, Restart, Target/Actual WPM, Progress, Read/Remaining, Finish/quiz/results. Специфичные настройки динамические; карточки A–E имеют описание и preview RU/EN/TR.
+- Один существующий ReadingEngine/Timer и одна система Unicode wordRanges/TextAnalyzer; формат документа не выбирает отдельный движок. Все диапазоны непрерывны, слова исходного body не переписываются. Перемотка меняет абсолютный индекс, повторное посещение не накапливает read count.
+- В ручном A/B/C таймер работает после Play до Pause, слова меняются по Next. Actual WPM измеряет изменение позиции за активное время; target остаётся настройкой. Изменение WPM не сбрасывает курсор.
+- Сохраняются mode, A–E, block snapshot, word index, WPM, display prefs, block delay/tail и elapsed. Reading preferences/resume хранятся также отдельно для документов в textStates, привязаны к версии содержимого и входят в backup v3. Восстановленное чтение всегда paused; смена mode/variant не запускает его автоматически.
+- Общие TXT/EPUB/PDF/DOCX/MD/HTML и chunked windows продолжают работать с A–E. Поддержаны Light/Dark/Paper и остальные палитры, mobile/desktop, локальный Arabic RTL.
+
+### Исправленные проблемы при проверке
+
+- Previous на границе загружаемой части перепрыгивал первый доступный абзац. Теперь он сначала посещает этот блок; добавлен регрессионный тест.
+- На 390 px видимые блоки имели другую ширину и line-height, чем измерительная статья. Геометрия выровнена; A помещается в viewport на всех шести проверенных ширинах.
+- Большие RSVP-группы при font 64 могли оказаться выше доступной верхней границы. Применено безопасное центрирование с доступной внутренней прокруткой.
+- D с линией на 0% мог остановиться до последних слов: теперь последняя строка проходит контрольную зону полностью. Это дополнение ограничено новым D; старый Auto Scroll не менялся.
+- У дискретных вариантов убраны неприменимые guide/mask/alignment/paragraph настройки; текст подсказки счётчика описывает блоки, а не линию.
+
+### Проверки и границы приёмки
+
+- **149/149 тестов, 17 файлов:** все прежние 114 плюс 35 проверок A–E, строк/страниц/абзацев/групп, источника и порядка слов, rewind/replay, WPM/пунктуации/задержки, активного времени, pause/reopen, per-document state/backup, RTL, large window и границы Previous.
+- **Браузер:** ручные A/B/C, автоматический C, E по три слова, отдельный RSVP, D drag, изменение WPM, reload paused, независимые настройки English/Arabic документов, Standard/Guided, Light/Dark. Арабский RTL проверен во всех A–E на mobile; ошибок консоли нет.
+- **Responsive:** 360/390/768/1024/1280/1440 px; у A нет горизонтального или вертикального overflow страницы. Карточки/общая панель доступны на mobile. Длинный C прокручивается автоматически; большая группа E остаётся доступной при font 64.
+- **Большой EPUB:** 300 глав, 20400 слов; переход на главу 250, Next/Previous через границу storage window и reload. Порядок 16927–16932 → 16933–16934 → 16935–16994 и обратно подтверждён. Auto C прошёл главы 299→300, сохранив таймер и глобальные слова. D у верхней границы достиг 20400/20400 и restored paused после reload.
+- **Production build:** успешен; прежнее информационное предупреждение о PDF.js chunk ~501 KB остаётся. Отдельных новых runtime dependencies нет.
+- Физическая iOS/Android matrix и полный перекрёстный визуальный прогон шести форматов со всеми палитрами не выполнялись. Использован общий существующий pipeline; прежние тесты импорта прошли без изменений.
+
+## Comprehensive Stabilization — 2 декабря 2026
+
+### Аудит и исправления
+
+Перед реализацией изучены фактические режимы, engine/analyzer/tracking, SessionManager, импорт, Dexie, Library/Quiz и технические документы. Предварительный отчёт причин, файлов, плана и рисков представлен до кода. Полный отчёт — docs/STABILIZATION_AUDIT.md.
+
+- **Guide/progress:** удалена конкуренция guide-driven счётчика и сохранённого motion index. Canonical wordPosition → bounded progress/read/remaining. Drag/reset/mask не меняют индекс, активное время, WPM и scroll. D использует тот же timeline; старый tail clock больше не нужен. Это заменяет поведение предыдущих этапов.
+- **Инициализация:** fresh DB document lookup, проверка owners/chunks/order/counts; Timer/animation ждут fonts и полного измерения. Cancel до ready не запускает чтение позже. Latest-wins tokens заменяют потерю новых async requests; stale snapshots защищены session/text IDs.
+- **Persistence:** document prefs не пишутся в global defaults. Draft и textState записываются атомарно/последовательно; ошибка откатывает оптимистичный snapshot. Восстановлены scroll-only legacy drafts. Replay после конца большого документа использует global 0.
+- **Quiz:** X, Return, Restart и подтверждение dirty exit, включая навигацию/Back. Незавершённый Quiz не создаёт session. Restart очищает только текущие answers/index/result; завершённая история не удаляется. Отдельная подпись Next question RU/EN/TR. Arabic view действует и на вопросы/ответы.
+- **Library:** Open/Favorite/Delete в меню карточки, отдельный Clear с подтверждением. Транзакции удаляют все связанные версии/части/прогресс/настройки/закладки/результаты/answers/temp/draft. Поздние writer/session callbacks не воскрешают удалённое. Тема, языки, интерфейс и readingGoals сохраняются. UI refresh без reload сохраняет фильтр; пустая библиотека имеет понятный импорт.
+- **Import:** шесть прежних parsers и общий document model сохранены. Script detection исправляет наследование языка фильтра; explicit language selector до публикации корректирует неоднозначные случаи. Staged chunks пересчитываются без изменения content, при сбое Save блокируется. Пустой non-PDF больше не предлагает OCR; PDF без слоя сообщает о нём.
+- **A–E:** сохранён общий индекс на variant switch/reflow, E согласован с global group boundaries, D регулируется в строках, старые px preferences совместимы. Последняя группа остаётся видимой, завершение ограничено 100%.
+- **Arabic:** With/Without Harakat — только view. Unicode-aware фильтрация с сохранением букв/hamza/пунктуации/пробелов; raw↔display offset maps сохраняют DOM Range, selection и word count. Оригинал в IndexedDB не меняется. RU/EN/TR, RTL, Light/Dark сохранены.
+
+### Данные и миграции
+
+DB v3 сохранена, новой схемы/очистки/пересоздания нет. Optional arabicHarakat/blockWindowLines и settings/libraryRemoved валидируются в backup. Встроенные примеры скрываются устойчиво, код каталога остаётся системным. Старые backup без нового metadata принимаются; новые backup явно хранят пустой список для восстановления после удаления. PDF/ZIP/Blob оригиналы в DB не хранятся.
+
+### Проверки
+
+- **200/200 тестов, 19 файлов:** 149 предыдущих сценариев с обновлением изменённых требований, 51 новый сценарий. Добавлен dev-only jsdom для реальных React/Pointer/Quiz interactions; новых runtime dependencies нет.
+- **Guided:** drag 38→94% сохранил scrollTop=39, 20/185 слов, timer/target. D guide и все mode/Harakat switches сохранили 46/520, включая reload. Touch regression проверяет настоящий компонент; mouse — браузер.
+- **Все форматы:** в браузере TXT 520 слов, MD/HTML 12, DOCX/PDF 10, EPUB 100 глав/6700 слов. После каждого импорта открыты Standard/Auto/Guided/RSVP/A–E с правильным источником и стартом 0. Автоматический pipeline test покрывает пять форматов; PDF дополнительно проверен реальным text extraction в браузере. Empty TXT/damaged EPUB/scan PDF не добавили частичных книг.
+- **Большой документ:** глава 99 — 6567–6568 → 6569–6628 → назад к heading; затем 6629–6633 → heading 100. Последняя E-группа 6700–6700, read 6700/6700, remaining 0, paused. Явный replay начал книгу с начала, а не последнего окна.
+- **Responsive:** 360/390/768/1024/1280/1440 px: A без overflow, word count неизменен 6633/6700. Mobile Arabic Quiz очистил выбор, остался на первом вопросе и вернул к чтению с 20/142. Console errors 0. UI/строки RU/EN/TR покрыты render tests, Dark/Light — браузером.
+- **Delete/Clear/Restore:** на отдельном тестовом origin backup до операций; Cancel 10 книг, delete одной 9, clear 0, reload 0 с сохранённой Dark theme. Обычный restore backup вернул 10 книг, закладку и результат. Автотесты проверяют каскады, rollback ошибок, поздние записи/результаты, настройки/цели, legacy backup.
+- **Build/format:** production build проходит; прежнее предупреждение PDF.js ~501 KB остаётся информационным. Prettier проходит. TS/ESLint scripts в package.json отсутствуют.
+
+### Документация и оставшиеся проверки
+
+Финальная production/PWA-проверка: после статуса готовности offline preview-сервер остановлен. Reload, новый импорт Arabic TXT, определение языка, сохранение, запуск чтения, Without Harakat и Block E работают из кэша. Счётчик 0/520, ошибок консоли нет. Финальный прогон: 200/200 тестов, production build и Prettier успешны.
+
+Обновлены ARCHITECTURE/README и добавлены docs/READING_ENGINE.md, BLOCK_READING.md, ARABIC_TEXT_PROCESSING.md, STABILIZATION_AUDIT.md с полным перечнем файлов/причин/рисков. Критических нерешённых ошибок из задания не осталось. Физические iOS/Android/pen, системные жесты и редкие Quranic шрифтовые сочетания требуют отдельной ручной приёмки. Автоязык — эвристика с ручным override; OCR/DRM и точная сложная PDF-вёрстка остаются прежними ограничениями.
+
+## Phase 6 — Final Quality Assurance & Release Readiness (свежий прогон)
+
+**Статус: PARTIAL.** На входе повторены 200 тестов и build; после исправлений проходят **246/246 тестов в 20 файлах**, production build и Prettier. Полная таблица, ограничения и метрики — [RELEASE_READINESS.md](RELEASE_READINESS.md), команды/ручные сценарии — [docs/TESTING.md](docs/TESTING.md). Схема DB v3 сохранена без пересоздания; новых функций/runtime dependencies нет.
+
+Исправлено:
+
+- Разделение Windows CRLF/CR и пустых строк с пробелами: Block C больше не объединяет абзацы; Reading/BlockDisplay используют реальные исходные UTF-16/code-point границы, а не фиксированное `+2`. Оригинальные delimiters сохраняются.
+- Смешивание нового HTML со старыми assets при waiting SW: активный versioned precache теперь обслуживает и shell, и ресурсы до естественной активации следующего worker.
+- Неполный SW cache hash: в версию включён код генератора, стабильный порядок путей и исходные bytes; регистрация использует `updateViaCache: none`.
+- Расхождение процентов Library/Reading при дробном cursor: percent берётся из общего wordPosition, а read words остаётся целым. Финальный UI: обе поверхности 15%, 5/39 слов.
+
+Свежий UI-проход во встроенном Chromium на Linux Mint: Short 11, Medium 660, Long 29700 слов × девять представлений; 54 режима/ширины 360–1440 без горизонтального переполнения, RTL и сохранение позиции, Light/Dark. Guide мышью 38→73→100, независимость от чтения, процент после resize; настоящий fullscreen API в этой среде недоступен, fallback показан.
+
+Проверены автоязык и ручной override, все шесть форматов; PDF 600 страниц/181800 слов за 7,65 с, измеренный JS heap 69 МБ (не полная память worker/процесса). Плотный/сложный/малый PDF, понятный scan/OCR отказ, отмена большого импорта. EPUB 120 глав: последний C/E, 4200/4200, rewind и global Restart → Chapter 1. Quiz: dirty Return, пауза, Restart без выбранных ответов, 3/3 → 100%; no-questions result. Export/delete 12→11, cancel clear, clear→0/reload→0, restore→12 с темой/результатами.
+
+PWA A→waiting B→reload A→закрытие старых клиентов→B, старый кэш очищен и данные сохранены. Затем активирован финальный обычный dist; preview остановлен: reload, новая offline-вкладка, импорт Small.pdf и Arabic Without Harakat работают. Console errors/warnings приложения в проверенных сценариях не обнаружены. Auto/Guided в измеренных активных прогонах: p95 кадров 16,7 мс, long tasks 0. Long startup/reflow до 187 мс требует наблюдения на слабых устройствах; полный memory/leak trace не выполнялся.
+
+Физические Android/iOS/стилус, standalone Firefox/Chrome, настоящий fullscreen, специализированный Quranic шрифт/редакторский корпус и длительное профилирование остаются непроверенными. Для них подготовлены отдельные ручные checklists. TS/ESLint оценены: большой рефакторинг в QA не выполнялся; постепенная настройка вынесена в дальнейшую техническую работу. **Полная готовность к релизу не заявляется.**
+
+## Block Reading — UI Redesign & Naming Update
+
+Выполнен отдельный UI/UX-этап. Скриншоты в доступном вложении отсутствовали; использована описанная в задании концепция. Изменены `BlockControls.jsx`, `BlockDisplay.jsx`, только presentation-разметка `Reading.jsx`, `prompter.css`, переводы RU/EN/TR и UI-тесты. Исходные Standard/Auto/Guided/RSVP сохранены.
+
+| Внутренний ID | RU                  | EN                   | TR                |
+| ------------- | ------------------- | -------------------- | ----------------- |
+| A             | Постраничное чтение | Page Reading         | Sayfa Sayfa Okuma |
+| B             | Чтение строками     | Line Blocks          | Satır Grupları    |
+| C             | Чтение абзацами     | Paragraph Reading    | Paragraf Okuma    |
+| D             | Окно фокуса         | Focus Window         | Odak Penceresi    |
+| E             | Групповое чтение    | Group Reading (RSVP) | Kelime Grupları   |
+
+- В основных названиях карточек больше нет буквенных префиксов. Названия и короткие описания полностью переведены; accessible name/description разделены.
+- Пять разных локальных SVG-схем: страница, группы строк, абзац, центральное окно, группы слов. Равные карточки, нейтральные цвета, выбранный фон/рамка/галочка, hover и keyboard focus; без тяжёлых теней.
+- Две колонки при достаточной ширине панели; одна при content width ≤309 px. Настройки выбранного варианта расположены непосредственно под карточками; старые настройки остальных вариантов сохраняются. Панель имеет собственный scroll/overscroll containment, закреплённый заголовок и кнопку закрытия.
+- Активный блок расположен в центральной области, длинный остаётся доступен прокруткой. B-контекст использует читаемый palette muted, opacity=1 и тот же размер шрифта; стабильные keyed fragments меняют цвет за 180 мс без пересоздания бывшего активного узла. Для D добавлена только paint-mask вокруг существующей guide variable; hide previous/future и clip сохранены. Reduced motion отключает transitions.
+- **Reading Engine/Timer, makeBlocks, word tracking, canonical index, сохранение/IndexedDB, импорт и Arabic projection не менялись.** Изменение `Reading.jsx` ограничено CSS-классом D и переменной высоты визуальной маски. Существующие ID A–E продолжают передаваться/сохраняться в прежнем виде.
+
+Браузерная проверка во встроенном Chromium: 360/390/768/1024/1280/1440 px. При 360 карточки 295×148 px в одну колонку, при 390 — 157,5×178 px в две; desktop — 154,5×178 px в две. Все пять карточек равны внутри соответствующей сетки. Document/page scroll и horizontal overflow панели =0; прокрутка панели работает, закрытие остаётся видно после выбора нижней карточки. RU/EN/TR названия и все варианты проверены, keyboard outline 2 px; Light/Dark и Arabic RTL/Without Harakat, Next/Previous, Pause/Resume. После reload E и позиция 15% восстановлены. Console errors/warnings приложения =0.
+
+**251/251 тестов, 20 файлов**, production build/Prettier проходят. Добавлены три проверки названий/preview/accessibility для локалей и две компонентные регрессии для стабильных узлов контекста и сохранения ID/cursor/elapsed/неактивных настроек. Размерное предупреждение Vite о PDF.js осталось прежним. Физические устройства в этом UI-этапе не проверялись; релизные ограничения Phase 6 сохраняются.
+
+
+## Book View и Focus / Teleprompter View — 3 декабря 2026
+
+Добавлены отдельные представления в существующий Reading, с общей позицией и настройками, без замены режимов/ReadingEngine. Предыдущий этап завершён с 259/259 тестами и 13 браузерными сценариями. См. [docs/READING_PRESENTATIONS.md](docs/READING_PRESENTATIONS.md).
+
+## Block Navigation и независимый Reading Surface — 3 декабря 2026
+
+- A–C: отдельная панель в Reading Viewport с First/Previous/Next/Last, номером/количеством и общим прогрессом; доступна при скрытых общих контролах. Previous всегда выбирает предыдущий блок. Добавлены клавиатура, отключаемые горизонтальные свайпы и синхронизация существующего wordPosition/save/resume.
+- Независимый фон и цвет текста области чтения, глобальные значения и включаемое оформление документа; Original, Paper, Warm Paper, Ivory, Soft Yellow (`#FFF9DD` по образцу пользователя), Soft Gray, Mist, Sage, Sepia, Graphite, Night и Custom. Automatic-контраст и предупреждение при ручной нечитаемой комбинации. Старые палитры и цвета chrome сохранены.
+- Book/Focus, D/E, ReadingEngine/Tracking/Progress, import, library, quiz и Arabic не заменены. Схема IndexedDB v3 сохранена. Для загружаемых частями документов количество блоков помечено как относящееся к загруженной части; First/Last и процент работают глобально.
+- **276/276 тестов в 22 файлах**, **18/18 сценариев Chromium** (включая RTL, 390 px, Light/Dark и fullscreen), production build успешен. Прежнее предупреждение о размере PDF bundle остаётся. Физические мобильные устройства и Safari/Firefox не проверялись в этом этапе.
+
+Первопричины, перечень файлов, способы навигации, результаты и ограничения: [docs/BLOCK_NAVIGATION_AND_SURFACE.md](docs/BLOCK_NAVIGATION_AND_SURFACE.md).
+
+## Полная локализация RU / EN / TR / AR — 3 декабря 2026
+
+- Выполнен аудит пользовательских строк, скрытых панелей, режимов A–E, Book/Focus, форм, импорта, ошибок и уведомлений. Словари содержат одинаковые 418 ключей; добавлен полный арабский словарь. Исправлены английские Block Reading/Guided Teleprompter/WPM-пояснения и Original в RU, локализованы языковые подписи, динамические сообщения и графики.
+- Arabic доступен в настройках и проходит validation backup. `html.lang/dir`, RTL-иконки, logical positions, меню/формы/dialog и metadata следуют UI. Документ сохраняет собственные язык, направление, исходный текст, типографику и wordPosition.
+- Визуально проверены и исправлены центрирование RTL toast и выравнивание Focus при мобильном resize. ReadingEngine, счётчики, ID A–E и IndexedDB не заменены; новых миграций нет.
+- **288/288 тестов**, **18 браузерных регрессий + 4 сценария локализации**, включая реальные App import/settings/reload и сохранение позиции. Prettier, diff check и production build проходят; Vite предупреждает о размерах PDF/main JS-бандлов.
+- Полный перечень изменений, охват, команды и ограничения: [docs/INTERFACE_LOCALIZATION.md](docs/INTERFACE_LOCALIZATION.md).

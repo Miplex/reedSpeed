@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>ReadSpeed Phase 6 QA</title>
+  <style>
+    body {
+      margin: 0;
+      font: 13px system-ui;
+      background: #eef0f4;
+      color: #172030;
+    }
+    header {
+      padding: 8px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 8px 12px;
+      min-height: 40px;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: calc(100vh - 100px);
+      border: 0;
+      background: white;
+    }
+    #metrics {
+      max-width: 100%;
+      white-space: pre-wrap;
+    }
+    .fonts {
+      padding: 20px;
+      background: white;
+    }
+    .sample {
+      font-size: 28px;
+      line-height: 2.2;
+      direction: rtl;
+      border-bottom: 1px solid #ddd;
+      padding: 12px;
+    }
+    .font-label {
+      font: 14px system-ui;
+      direction: ltr;
+    }
+    #fonts {
+      display: none;
+    }
+  </style>
+  <header>
+    <strong>ReadSpeed QA — DEV ONLY</strong
+    ><button id="app-tab">Application</button
+    ><button id="font-tab">Arabic fonts</button
+    ><button id="reset">Reset metrics</button><span id="agent"></span
+    ><output id="metrics"></output>
+  </header>
+  <iframe title="ReadSpeed test application" src="/#dashboard"></iframe>
+  <section id="fonts" class="fonts">
+    <button id="harakat">Without Harakat</button>
+    <div id="samples"></div>
+  </section>
+  <script type="module">
+    import { arabicProjection } from "/src/core/arabic.js";
+    import { wordRanges } from "/src/core/prompter.js";
+    import corpus from "./arabic-corpus.json";
+    const frame = document.querySelector("iframe"),
+      metrics = document.querySelector("#metrics");
+    document.querySelector("#agent").textContent = navigator.userAgent;
+    let stats = {},
+      deltas = [],
+      last = 0,
+      observer,
+      importStart,
+      clickAt = 0,
+      readerSeen = false,
+      pendingMode = false,
+      modeAt = 0,
+      pendingLibrary = false,
+      libraryAt = 0;
+    const round = (n) => Math.round(n * 10) / 10;
+    function reset() {
+      stats = {
+        importMs: null,
+        readerMs: null,
+        modeMs: null,
+        libraryMs: null,
+        peakHeapMB: 0,
+        longTasks: 0,
+        maxTaskMs: 0,
+      };
+      deltas = [];
+      last = 0;
+      importStart = null;
+      clickAt = performance.now();
+      readerSeen = !!frame.contentDocument?.querySelector(
+        ".prompter:not(.reading-initializing)",
+      );
+      pendingMode = false;
+      pendingLibrary = false;
+    }
+    reset();
+    document.querySelector("#reset").onclick = reset;
+    new PerformanceObserver((list) => {
+      for (const task of list.getEntries()) {
+        stats.longTasks++;
+        stats.maxTaskMs = Math.max(stats.maxTaskMs, round(task.duration));
+      }
+    }).observe({ entryTypes: ["longtask"] });
+    frame.onload = () => {
+      const doc = frame.contentDocument;
+      doc.addEventListener(
+        "click",
+        (e) => {
+          clickAt = performance.now();
+          const target = e.target.closest("button,a");
+          if (target?.matches('a[href="#library"]')) {
+            pendingLibrary = true;
+            libraryAt = clickAt;
+          }
+          if (target?.classList.contains("block-variant")) {
+            pendingMode = true;
+            modeAt = clickAt;
+          }
+        },
+        true,
+      );
+      doc.addEventListener(
+        "change",
+        (e) => {
+          if (e.target.matches(".prompter-settings select")) {
+            pendingMode = true;
+            modeAt = performance.now();
+          }
+        },
+        true,
+      );
+      observer?.disconnect();
+      observer = new MutationObserver(() => {
+        const now = performance.now(),
+          dialog = doc.querySelector("dialog[open]");
+        if (
+          dialog?.querySelector(".import-progress") &&
+          !dialog.querySelector(".stack-form") &&
+          !importStart
+        )
+          importStart = now;
+        if (
+          importStart &&
+          dialog?.querySelector(".import-progress") &&
+          dialog.querySelector(".stack-form")
+        ) {
+          stats.importMs = round(now - importStart);
+          importStart = null;
+        }
+        const ready = doc.querySelector(".prompter:not(.reading-initializing)");
+        if (ready && !readerSeen) {
+          stats.readerMs = round(now - clickAt);
+          readerSeen = true;
+        }
+        if (!doc.querySelector(".prompter")) readerSeen = false;
+        if (pendingMode) {
+          pendingMode = false;
+          requestAnimationFrame(() =>
+            requestAnimationFrame(
+              () => (stats.modeMs = round(performance.now() - modeAt)),
+            ),
+          );
+        }
+        if (pendingLibrary && doc.querySelector(".library-toolbar")) {
+          pendingLibrary = false;
+          requestAnimationFrame(
+            () => (stats.libraryMs = round(performance.now() - libraryAt)),
+          );
+        }
+      });
+      observer.observe(doc.documentElement, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+    };
+    let ticks = 0;
+    function tick(now) {
+      if (last && document.visibilityState === "visible" && now - last < 1000)
+        deltas.push(now - last);
+      last = now;
+      if (deltas.length > 1200) deltas.shift();
+      const heap = frame.contentWindow?.performance.memory?.usedJSHeapSize;
+      if (heap)
+        stats.peakHeapMB = Math.max(
+          stats.peakHeapMB,
+          round(heap / 1024 / 1024),
+        );
+      if (++ticks % 15 === 0) {
+        const sorted = [...deltas].sort((a, b) => a - b);
+        metrics.textContent = JSON.stringify({
+          ...stats,
+          p95FrameMs: round(sorted[Math.floor(sorted.length * 0.95)] || 0),
+          maxFrameMs: round(sorted.at(-1) || 0),
+          frameSamples: sorted.length,
+        });
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    document.querySelector("#app-tab").onclick = () => {
+      frame.style.display = "block";
+      document.querySelector("#fonts").style.display = "none";
+    };
+    document.querySelector("#font-tab").onclick = () => {
+      frame.style.display = "none";
+      document.querySelector("#fonts").style.display = "block";
+    };
+    let without = false;
+    function render() {
+      const host = document.querySelector("#samples");
+      host.replaceChildren();
+      for (const family of [
+        "Noto Sans Arabic",
+        "Noto Naskh Arabic",
+        "Noto Kufi Arabic",
+      ])
+        for (const [name, source] of corpus) {
+          const p = arabicProjection(
+              source,
+              "ar",
+              without ? "without" : "with",
+            ),
+            row = document.createElement("div");
+          row.className = "sample";
+          row.style.fontFamily = `"${family}",serif`;
+          const label = document.createElement("div");
+          label.className = "font-label";
+          label.textContent = `${family} · ${name} · source ${wordRanges(source, "ar").length} / display ${wordRanges(p.text, "ar").length} words`;
+          const text = document.createElement("div");
+          text.textContent = p.text;
+          row.append(label, text);
+          host.append(row);
+        }
+    }
+    document.querySelector("#harakat").onclick = () => {
+      without = !without;
+      document.querySelector("#harakat").textContent = without
+        ? "With Harakat"
+        : "Without Harakat";
+      render();
+    };
+    render();
+  </script>
+</html>

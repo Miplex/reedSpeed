@@ -3,6 +3,7 @@ import {
   checkStorage,
   checkAllocation,
   resourceError,
+  yieldToUI,
 } from "./importConfig";
 import {
   contentChunks,
@@ -12,11 +13,13 @@ import {
   discardContent,
   releaseImport,
   cleanupImports,
+  ChunkWriter,
 } from "./contentStore";
 import {
   readingDefaults,
   backgrounds,
   validReadingPreferences,
+  validDocumentPreferences,
 } from "../core/prompter";
 import { reconcileHistoryMetadata } from "./libraryState";
 import { validateAnnotation } from "../core/annotations";
@@ -216,7 +219,12 @@ export class Storage {
         texts: await this.db.texts.toArray(),
         sessions: await this.db.sessions.toArray(),
         answers: await this.db.answers.toArray(),
-        settings: await this.db.settings.toArray(),
+        settings: [
+          ...(await this.db.settings.toArray()),
+          ...((await this.db.settings.get("libraryRemoved"))
+            ? []
+            : [{ id: "libraryRemoved", value: [] }]),
+        ],
         readingGoals: await this.db.readingGoals.toArray(),
         textStates: await this.db.textStates.toArray(),
         annotations: await this.db.annotations.toArray(),
@@ -244,8 +252,136 @@ export class Storage {
         "textChunks",
       ])
         await this.db[key].bulkPut(data[key] || []);
+      if (!data.settings.some((s) => s.id === "libraryRemoved"))
+        await this.db.settings.put({ id: "libraryRemoved", value: [] });
       await reconcileHistoryMetadata(Dexie.currentTransaction);
     });
+  }
+  async relabelImport(text, language) {
+    if (!["ru", "en", "tr", "ar"].includes(language))
+      throw Error("invalidText");
+    if (!text.chunked) return { ...text, language };
+    const job = await this.db.importJobs.get(text.contentKey);
+    if (!job || job.textId !== text.id) throw Error("documentError");
+    const writer = new ChunkWriter(this, { ...text, language });
+    Object.assign(writer, { key: text.contentKey, index: text.chunkCount });
+    await writer.relabel(language, async (content, locale) => {
+      await yieldToUI();
+      return TextAnalyzer.analyze(content, locale);
+    });
+    return { ...text, language, wordCount: writer.words };
+  }
+  async saveReadingDraft(value, { system = false } = {}) {
+    return this.db.transaction(
+      "rw",
+      [this.db.settings, this.db.textStates, this.db.texts],
+      async () => {
+        if (!value) {
+          await this.db.settings.delete("draft");
+          return null;
+        }
+        const removed =
+          (await this.db.settings.get("libraryRemoved"))?.value || [];
+        if (
+          removed.includes(value.textId) ||
+          (!system && !(await this.db.texts.get(value.textId)))
+        )
+          throw Error("documentError");
+        await this.db.settings.put({ id: "draft", value });
+        const previous = await this.db.textStates.get(value.textId);
+        const state = {
+          id: value.textId,
+          favorite: false,
+          ...previous,
+          progress: Math.max(0, Math.min(100, value.scroll || 0)),
+          lastOpenedAt: new Date().toISOString(),
+          ...(value.readingPreferences
+            ? {
+                readingPreferences: value.readingPreferences,
+                readingResume: {
+                  sourceIdentity:
+                    value.sourceIdentity || value.textSnapshot?.contentKey,
+                  wordPosition: value.wordPosition || 0,
+                  elapsed: value.elapsed || 0,
+                  scroll: value.scroll || 0,
+                  blockWait: value.blockWait || 0,
+                  blockTailBeat: 0,
+                  blockPosition: value.blockPosition,
+                  readingPreferences: value.readingPreferences,
+                },
+              }
+            : {}),
+        };
+        await this.db.textStates.put(state);
+        return state;
+      },
+    );
+  }
+  async deleteText(id) {
+    const jobs = [];
+    await this.db.transaction("rw", this.db.tables, async () => {
+      const sessions = await this.db.sessions
+        .where("textId")
+        .equals(id)
+        .primaryKeys();
+      if (sessions.length)
+        await this.db.answers.where("sessionId").anyOf(sessions).delete();
+      await this.db.sessions.where("textId").equals(id).delete();
+      await this.db.textChunks.where("textId").equals(id).delete();
+      await this.db.annotations.where("textId").equals(id).delete();
+      jobs.push(
+        ...(await this.db.importJobs
+          .filter((j) => j.textId === id)
+          .primaryKeys()),
+      );
+      await this.db.importJobs.bulkDelete(jobs);
+      await this.db.texts.delete(id);
+      await this.db.textStates.delete(id);
+      const removed =
+        (await this.db.settings.get("libraryRemoved"))?.value || [];
+      await this.db.settings.put({
+        id: "libraryRemoved",
+        value: [...new Set([...removed, id])],
+      });
+      const draft = await this.db.settings.get("draft");
+      if (draft?.value?.textId === id) await this.db.settings.delete("draft");
+    });
+    jobs.forEach(releaseImport);
+  }
+  async clearLibrary(systemIds = []) {
+    const jobs = [];
+    await this.db.transaction("rw", this.db.tables, async () => {
+      jobs.push(...(await this.db.importJobs.toCollection().primaryKeys()));
+      const removed =
+        (await this.db.settings.get("libraryRemoved"))?.value || [];
+      const ids = [
+        ...new Set(
+          [
+            ...removed,
+            ...systemIds,
+            ...(await this.db.texts.toCollection().primaryKeys()),
+            ...(await this.db.textStates.toCollection().primaryKeys()),
+            ...(await this.db.importJobs.toArray()).map((j) => j.textId),
+            ...(await this.db.sessions.toArray()).map((s) => s.textId),
+            ...(await this.db.annotations.toArray()).map((a) => a.textId),
+            (await this.db.settings.get("draft"))?.value?.textId,
+          ].filter((id) => typeof id === "string" && id),
+        ),
+      ];
+      for (const table of [
+        "texts",
+        "textChunks",
+        "importJobs",
+        "textStates",
+        "annotations",
+        "sessions",
+        "answers",
+      ])
+        await this.db[table].clear();
+      await this.db.settings.delete("draft");
+      await this.db.settings.put({ id: "libraryRemoved", value: ids });
+    });
+    jobs.forEach(releaseImport);
   }
   async clearHistory() {
     await this.db.transaction(
@@ -360,6 +496,28 @@ export function validateBackup(data) {
   for (const state of data.textStates || []) {
     try {
       validateTextState(state);
+      if (
+        state.readingPreferences !== undefined &&
+        !validDocumentPreferences(state.readingPreferences)
+      )
+        invalid();
+      if (state.readingResume) {
+        const r = state.readingResume;
+        if (
+          !Number.isFinite(r.wordPosition) ||
+          r.wordPosition < 0 ||
+          !Number.isFinite(r.elapsed) ||
+          r.elapsed < 0 ||
+          !validDocumentPreferences(r.readingPreferences) ||
+          (r.blockWait !== undefined &&
+            (!Number.isFinite(r.blockWait) ||
+              r.blockWait < 0 ||
+              r.blockWait > 10)) ||
+          (r.blockTailBeat !== undefined &&
+            (!Number.isFinite(r.blockTailBeat) || r.blockTailBeat < 0))
+        )
+          invalid();
+      }
     } catch {
       invalid();
     }
@@ -454,11 +612,17 @@ export function validateBackup(data) {
     )
       invalid();
   for (const setting of data.settings) {
-    if (!["preferences", "draft"].includes(setting.id)) invalid();
+    if (!["preferences", "draft", "libraryRemoved"].includes(setting.id))
+      invalid();
+    if (
+      setting.id === "libraryRemoved" &&
+      (!Array.isArray(setting.value) || !setting.value.every(isId))
+    )
+      invalid();
     const value = setting.value;
     if (
       setting.id === "preferences" &&
-      (!["ru", "en", "tr"].includes(value?.uiLanguage) ||
+      (!["ru", "en", "tr", "ar"].includes(value?.uiLanguage) ||
         !language(value?.readingLanguage) ||
         !["light", "dark", "system"].includes(value?.theme) ||
         !(
@@ -496,6 +660,31 @@ export function validateBackup(data) {
     )
       invalid();
     if (setting.id === "draft") {
+      if (
+        value.blockTailBeat !== undefined &&
+        (!Number.isFinite(value.blockTailBeat) || value.blockTailBeat < 0)
+      )
+        invalid();
+      if (
+        value.readingPreferences !== undefined &&
+        !validDocumentPreferences(value.readingPreferences)
+      )
+        invalid();
+      if (
+        value.blockWait !== undefined &&
+        (!Number.isFinite(value.blockWait) ||
+          value.blockWait < 0 ||
+          value.blockWait > 10)
+      )
+        invalid();
+      if (
+        value.blockPosition !== undefined &&
+        (!Number.isSafeInteger(value.blockPosition?.index) ||
+          value.blockPosition.index < 0 ||
+          !Number.isSafeInteger(value.blockPosition?.startWord) ||
+          value.blockPosition.startWord < 0)
+      )
+        invalid();
       if (
         value.wordPosition !== undefined &&
         (!Number.isFinite(value.wordPosition) ||

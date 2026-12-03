@@ -19,7 +19,7 @@ export default function Results({
       <div className="result-check">
         <Check size={30} />
       </div>
-      <Badge>{result.language.toUpperCase()}</Badge>
+      <Badge>{t("language" + result.language)}</Badge>
       <h1>{t("resultTitle")}</h1>
       <p>{t("resultSub")}</p>
       <h3 dir="auto" lang={result.language}>
@@ -80,7 +80,7 @@ export default function Results({
       <div className="actions result-actions">
         <Button onClick={onAgain}>
           {t("again")}
-          <ArrowRight size={16} />
+          <ArrowRight className="directional-icon" size={16} />
         </Button>
         <Button variant="secondary" onClick={() => navigate("library")}>
           {t("library")}

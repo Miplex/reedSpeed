@@ -1,3 +1,7 @@
+import { leaveQuiz, quizStarted } from "../core/quiz";
+import { prepareReadingDocument } from "../services/readerDocument";
+import { pickReadingPreferences } from "../core/prompter";
+import { bodyFingerprint } from "../core/annotations";
 import ChunkedReading from "../modules/reading/ChunkedReading";
 import { backupWork } from "../services/backup";
 import { resourceError } from "../services/importConfig";
@@ -6,7 +10,7 @@ import React, {
   useState,
   useEffect,
   useLayoutEffect,
-  useCallback,
+  useMemo,
   useRef,
 } from "react";
 import {
@@ -28,6 +32,7 @@ import {
   Toast,
   LoadingState,
   EmptyState,
+  Select,
 } from "../components/ui";
 import Dashboard from "../modules/dashboard/Dashboard";
 import SessionDetails from "../modules/statistics/SessionDetails";
@@ -40,7 +45,12 @@ import Results from "../modules/results/Results";
 import Statistics from "../modules/statistics/Statistics";
 import Settings from "../modules/settings/Settings";
 import { storage, defaults, importTxt } from "../services/storage";
-import { translate, languages } from "../services/localization";
+import {
+  createTranslator,
+  applyInterfaceLanguage,
+  formatNumber,
+  languages,
+} from "../services/localization";
 import { SessionManager } from "../core/session";
 import { TextAnalyzer } from "../core/reading";
 import seedTexts from "../data/texts/catalog";
@@ -94,7 +104,14 @@ export default function App() {
       matchMedia("(prefers-color-scheme: dark)").matches,
     );
   const draftRef = useRef(null);
+  const [quizNavigation, setQuizNavigation] = useState(null);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const [importLanguageBusy, setImportLanguageBusy] = useState(false),
+    [importLanguageError, setImportLanguageError] = useState(false);
   const importController = useRef(null);
+  const draftWrites = useRef(Promise.resolve()),
+    startRequest = useRef(0);
   const [importProgress, setImportProgress] = useState(null);
   const settingsRef = useRef(defaults);
   const settingsWrites = useRef(Promise.resolve());
@@ -104,19 +121,20 @@ export default function App() {
         ? "dark"
         : "light"
       : settings.theme;
-  const t = useCallback(
-    (key) => translate(settings.uiLanguage, key),
+  const t = useMemo(
+    () => createTranslator(settings.uiLanguage),
     [settings.uiLanguage],
   );
-  const notify = (key) => setToast(t(key));
+  const notify = (key) => setToast(key);
   const navigate = (key) => {
     location.hash = key;
     setPage(key.startsWith("session/") ? "session" : key);
     setSessionId(sessionIdFromHash(`#${key}`));
     window.scrollTo(0, 0);
   };
-  async function load() {
-    setLoading(true);
+  async function load(options = {}) {
+    const quiet = options.quiet === true;
+    if (!quiet) setLoading(true);
     setError(false);
     try {
       await storage.cleanupImports();
@@ -130,6 +148,7 @@ export default function App() {
         savedStates,
         savedAnswers,
         savedAnnotations,
+        removedIds,
       ] = await Promise.all([
         storage.settings(),
         storage.db.texts.toArray(),
@@ -139,14 +158,26 @@ export default function App() {
         storage.db.textStates.toArray(),
         storage.db.answers.toArray(),
         storage.db.annotations.toArray(),
+        storage.db.settings
+          .get("libraryRemoved")
+          .then((row) => row?.value || []),
       ]);
       settingsRef.current = prefs;
       setSettings(prefs);
       setGoals(savedGoals);
       setTextStates(savedStates);
       setTexts([
-        ...seedTexts,
-        ...storedTexts.filter((x) => !seedTexts.some((y) => y.id === x.id)),
+        ...seedTexts.filter(
+          (x) =>
+            !removedIds.includes(x.id) &&
+            !savedStates.some((s) => s.id === x.id && s.deleted),
+        ),
+        ...storedTexts.filter(
+          (x) =>
+            !removedIds.includes(x.id) &&
+            !savedStates.some((s) => s.id === x.id && s.deleted) &&
+            !seedTexts.some((y) => y.id === x.id),
+        ),
       ]);
       setSessions(history);
       setAnswers(savedAnswers);
@@ -165,7 +196,7 @@ export default function App() {
     } catch {
       setError(true);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }
   useEffect(() => {
@@ -175,6 +206,17 @@ export default function App() {
       navigator.serviceWorker.ready.then(ready);
     load();
     const change = () => {
+      if (
+        pageRef.current === "quiz" &&
+        route() !== "quiz" &&
+        draftRef.current?.stage === "quiz" &&
+        quizStarted(draftRef.current.selected || [])
+      ) {
+        const target = location.hash.slice(1) || "dashboard";
+        history.replaceState(null, "", "#quiz");
+        setQuizNavigation(target);
+        return;
+      }
       setPage(route());
       setSessionId(sessionIdFromHash(location.hash));
       window.scrollTo(0, 0);
@@ -202,7 +244,7 @@ export default function App() {
           ? "dark"
           : "light"
         : settings.theme;
-    document.documentElement.lang = settings.uiLanguage;
+    applyInterfaceLanguage(settings.uiLanguage);
     document.querySelector('meta[name="theme-color"]').content =
       document.documentElement.dataset.theme === "dark" ? "#11131B" : "#F7F8FC";
   }, [settings, systemDark]);
@@ -226,25 +268,52 @@ export default function App() {
     }
   }
   async function saveDraft(value) {
+    const previous = draftRef.current;
     draftRef.current = value;
     setDraft(value);
-    try {
-      await storage.draft(value);
-      if (value) {
-        const state = await storage.patchTextState(value.textId, {
-          progress: value.stage === "quiz" ? 100 : value.scroll || 0,
-          lastOpenedAt: new Date().toISOString(),
+    const write = draftWrites.current
+      .catch(() => {})
+      .then(async () => {
+        const state = await storage.saveReadingDraft(value, {
+          system: seedTexts.some((t) => t.id === value?.textId),
         });
-        setTextStates((prev) => [
-          ...prev.filter((x) => x.id !== state.id),
-          state,
-        ]);
-      }
+        if (state)
+          setTextStates((previous) => [
+            ...previous.filter((s) => s.id !== state.id),
+            state,
+          ]);
+      });
+    draftWrites.current = write;
+    try {
+      await write;
+      return true;
     } catch {
+      if (draftRef.current === value) {
+        draftRef.current = previous;
+        setDraft(previous);
+      }
       notify("error");
+      return false;
     }
   }
   async function start(text, anchorOffset) {
+    const request = ++startRequest.current;
+    let prepared;
+    try {
+      prepared = await prepareReadingDocument(storage, text.id, seedTexts);
+    } catch {
+      notify("error");
+      return;
+    }
+    text = prepared.text;
+    const state = prepared.state;
+    if (request !== startRequest.current) return;
+    const sourceIdentity = text.contentKey || bodyFingerprint(text.body);
+    const resume =
+      state?.readingResume?.sourceIdentity === sourceIdentity &&
+      anchorOffset === undefined
+        ? state.readingResume
+        : null;
     const value = {
       id: crypto.randomUUID(),
       textId: text.id,
@@ -253,9 +322,14 @@ export default function App() {
       elapsed: 0,
       stage: "reading",
       scroll: 0,
+      ...(resume || {}),
+      sourceIdentity,
+      readingPreferences:
+        state?.readingPreferences ||
+        pickReadingPreferences(settingsRef.current),
     };
-    await saveDraft(value);
-    setLaunchId(value.id);
+    if (!(await saveDraft(value)) || request !== startRequest.current) return;
+    setLaunchId(resume ? null : value.id);
     setPreview(null);
     navigate("reading");
   }
@@ -285,6 +359,7 @@ export default function App() {
     try {
       const text =
         draft.textSnapshot || texts.find((x) => x.id === draft.textId);
+      await draftWrites.current;
       const saved = await manager.complete(text, draft, selected);
       draftRef.current = null;
       setDraft(null);
@@ -309,9 +384,14 @@ export default function App() {
         signal: importController.current.signal,
         onProgress: setImportProgress,
       });
+      setImportLanguageError(false);
       setImportChoice(text);
     } catch (e) {
       if (e.name === "AbortError") return;
+      if (e.message === "noExtractableText" && !/\.pdf$/i.test(file.name)) {
+        notify("emptyDocument");
+        return;
+      }
       notify(
         [
           "documentError",
@@ -430,7 +510,12 @@ export default function App() {
           updateSettings={updateSettings}
           t={t}
           onSave={(value) => {
-            if (draftRef.current?.stage === "reading") saveDraft(value);
+            if (
+              draftRef.current?.stage === "reading" &&
+              draftRef.current.id === value.id &&
+              draftRef.current.textId === value.textId
+            )
+              saveDraft(value);
           }}
           onBack={async (value) => {
             await saveDraft(value);
@@ -509,9 +594,21 @@ export default function App() {
                 readspeed<span>.</span>
               </a>
               <div className="topbar-actions">
-                <span className="language-chip">
-                  {languages[settings.uiLanguage]}
-                </span>
+                <select
+                  className="language-chip interface-language-select"
+                  aria-label={t("uiLanguage")}
+                  title={t("uiLanguage")}
+                  value={settings.uiLanguage}
+                  onChange={(e) =>
+                    updateSettings({ uiLanguage: e.target.value })
+                  }
+                >
+                  {Object.keys(languages).map((language) => (
+                    <option key={language} value={language}>
+                      {t("language" + language)}
+                    </option>
+                  ))}
+                </select>
                 <span className="vertical-line" />
                 <IconButton
                   label={t("theme")}
@@ -542,7 +639,12 @@ export default function App() {
                   text={activeText}
                   draft={draft}
                   t={t}
-                  onSave={saveDraft}
+                  onSave={(value) =>
+                    draftRef.current?.id === value.id ? saveDraft(value) : false
+                  }
+                  onReturn={async (value) => {
+                    if (await saveDraft(value)) navigate("reading");
+                  }}
                   onComplete={complete}
                 />
               ) : page === "results" && result ? (
@@ -580,6 +682,10 @@ export default function App() {
                   {...common}
                   importing={importBusy}
                   onImport={importText}
+                  onDeleteText={(text) =>
+                    setConfirm({ kind: "deleteText", text })
+                  }
+                  onClearLibrary={() => setConfirm({ kind: "clearLibrary" })}
                 />
               ) : page === "statistics" ? (
                 <Statistics {...common} />
@@ -676,6 +782,7 @@ export default function App() {
           title={t("importText")}
           closeLabel={t("close")}
           onClose={() => {
+            if (importLanguageBusy) return;
             storage.discardImport(importChoice).catch(() => notify("error"));
             setImportChoice(null);
           }}
@@ -683,6 +790,34 @@ export default function App() {
           <h3 dir="auto" lang={importChoice.language}>
             {importChoice.title}
           </h3>
+          <Select
+            label={t("readingLanguage")}
+            disabled={importLanguageBusy}
+            value={importChoice.language}
+            onChange={async (e) => {
+              const language = e.target.value;
+              setImportLanguageBusy(true);
+              setImportLanguageError(false);
+              try {
+                setImportChoice(
+                  await storage.relabelImport(importChoice, language),
+                );
+              } catch {
+                setImportLanguageError(true);
+                notify("error");
+              } finally {
+                setImportLanguageBusy(false);
+              }
+            }}
+          >
+            {Object.entries(languages).map(([id, label]) => (
+              <option key={id} value={id}>
+                {t("language" + id)}
+              </option>
+            ))}
+          </Select>
+          {importLanguageBusy && <p role="status">{t("loading")}</p>}
+          {importLanguageError && <p role="alert">{t("error")}</p>}
           <ImportProgress
             value={{
               ...importProgress,
@@ -695,6 +830,7 @@ export default function App() {
             {[false, true].map((questions) => (
               <Button
                 key={String(questions)}
+                disabled={importLanguageBusy || importLanguageError}
                 variant={questions ? "primary" : "secondary"}
                 onClick={async () => {
                   try {
@@ -723,7 +859,48 @@ export default function App() {
           </div>
         </Modal>
       )}
-      {confirm && (
+      {confirm && ["deleteText", "clearLibrary"].includes(confirm.kind) && (
+        <ConfirmDialog
+          title={t(
+            confirm.kind === "deleteText"
+              ? "deleteTextTitle"
+              : "clearLibraryTitle",
+          )}
+          body={t(
+            confirm.kind === "deleteText"
+              ? "deleteTextBody"
+              : "clearLibraryBody",
+          )}
+          confirm={t(
+            confirm.kind === "deleteText" ? "deleteText" : "clearLibrary",
+          )}
+          cancel={t("cancel")}
+          closeLabel={t("close")}
+          onClose={() => setConfirm(null)}
+          onConfirm={async () => {
+            try {
+              ++startRequest.current;
+              await draftWrites.current.catch(() => {});
+              const id = confirm.text?.id;
+              if (confirm.kind === "deleteText") await storage.deleteText(id);
+              else await storage.clearLibrary(seedTexts.map((t) => t.id));
+              if (!id || draftRef.current?.textId === id) {
+                draftRef.current = null;
+                setDraft(null);
+                setLaunchId(null);
+              }
+              if (!id || result?.textId === id) setResult(null);
+              setPreview(null);
+              setConfirm(null);
+              await load({ quiet: true });
+              notify("libraryDeleted");
+            } catch {
+              notify("error");
+            }
+          }}
+        />
+      )}
+      {confirm && !["deleteText", "clearLibrary"].includes(confirm.kind) && (
         <ConfirmDialog
           title={t(confirm.kind === "clear" ? "confirmTitle" : "replaceTitle")}
           body={t(confirm.kind === "clear" ? "confirmBody" : "replaceBody")}
@@ -747,7 +924,24 @@ export default function App() {
           }}
         />
       )}{" "}
-      <Toast message={toast} />
+      {quizNavigation && (
+        <ConfirmDialog
+          title={t("leaveQuizTitle")}
+          body={t("leaveQuizBody")}
+          confirm={t("leaveQuiz")}
+          cancel={t("cancel")}
+          closeLabel={t("close")}
+          onClose={() => setQuizNavigation(null)}
+          onConfirm={async () => {
+            const target = quizNavigation;
+            if (await saveDraft(leaveQuiz(draftRef.current))) {
+              setQuizNavigation(null);
+              navigate(target);
+            }
+          }}
+        />
+      )}
+      <Toast message={toast ? t(toast) : ""} />
     </>
   );
 }
@@ -769,19 +963,26 @@ function ImportProgress({ value, t }) {
         <strong>{value.name}</strong>
       </p>
       <p className="small muted">
-        {value.format?.toUpperCase()} · {(value.size / 1024 / 1024).toFixed(2)}{" "}
-        MB
+        {value.format?.toUpperCase()} ·{" "}
+        {formatNumber(value.size / 1024 / 1024, t, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}{" "}
+        {t("megabytes")}
       </p>
       <progress max="100" value={percent} aria-label={t("importProgress")} />
       <p>
-        {percent}% · {t("words")}: {value.words?.toLocaleString()} ·{" "}
-        {t("importSections")}: {value.sections || 0}
+        {t("importSummary", {
+          percent: formatNumber(percent, t),
+          words: formatNumber(value.words || 0, t),
+          sections: formatNumber(value.sections || 0, t),
+        })}
       </p>
       <p className="small muted">
         {t("availableStorage")}:{" "}
         {value.available === null
           ? t("storageUnknown")
-          : `${(value.available / 1024 / 1024).toFixed(0)} MB`}
+          : `${formatNumber(value.available / 1024 / 1024, t, { maximumFractionDigits: 0 })} ${t("megabytes")}`}
       </p>
     </div>
   );

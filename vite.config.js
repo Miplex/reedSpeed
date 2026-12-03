@@ -17,11 +17,19 @@ export default defineConfig({
                 ? walk(path.join(dir, e.name))
                 : [path.join(dir, e.name)],
             );
-        const files = walk("dist").filter((p) => !p.endsWith("/sw.js"));
-        const version = createHash("sha256")
-          .update(files.map((p) => fs.readFileSync(p)).join(""))
-          .digest("hex")
-          .slice(0, 12);
+        const files = walk("dist")
+          .filter((p) => !p.endsWith("/sw.js"))
+          .sort();
+        const hash = createHash("sha256").update(
+          serviceWorkerSource.toString(),
+        );
+        for (const file of files)
+          hash
+            .update(file)
+            .update("\0")
+            .update(fs.readFileSync(file))
+            .update("\0");
+        const version = hash.digest("hex").slice(0, 12);
         const urls = files.map((p) => "/" + p.replace(/^dist\//, ""));
         fs.writeFileSync("dist/sw.js", serviceWorkerSource(version, urls));
       },

@@ -1,3 +1,4 @@
+import { formatNumber } from "../../services/localization";
 import React, { useState, useEffect } from "react";
 import { Target, Check, Pencil } from "lucide-react";
 import {
@@ -52,7 +53,7 @@ export function GoalEditor({
       });
       onClose();
     } catch (e) {
-      setError(t(e.message === "invalidGoal" ? "invalidGoal" : "error"));
+      setError(e.message === "invalidGoal" ? "invalidGoal" : "error");
     } finally {
       setBusy(false);
     }
@@ -103,7 +104,7 @@ export function GoalEditor({
         <p className="small muted">{t("goalEditHint")}</p>
         {error && (
           <p className="form-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <Button disabled={busy} type="submit">
@@ -179,11 +180,11 @@ export default function Goals({
                   </div>
                   <p>
                     <strong>
-                      {Math.floor(progress.value).toLocaleString()}
+                      {formatNumber(Math.floor(progress.value), t)}
                     </strong>
                     <span className="muted">
                       {" "}
-                      / {goal.target.toLocaleString()} {t(goal.metric)}
+                      / {formatNumber(goal.target, t)} {t(goal.metric)}
                     </span>
                   </p>
                   <ProgressBar value={progress.percent} label={t(period)} />
@@ -212,7 +213,13 @@ export default function Goals({
                   {items.length ? (
                     items.map((g) => (
                       <div key={g.key}>
-                        <span>{g.key}</span>
+                        <span>
+                          <time dateTime={g.key}>
+                            {new Date(g.key + "T12:00:00").toLocaleDateString(
+                              t.locale || "en",
+                            )}
+                          </time>
+                        </span>
                         <span>
                           {Math.floor(g.value)} / {g.target} {t(g.metric)}
                         </span>

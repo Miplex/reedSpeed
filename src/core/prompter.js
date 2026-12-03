@@ -1,3 +1,6 @@
+import { surfaceDefaults, validSurface } from "./readingSurface";
+import { presentationDefaults, validPresentation } from "./presentation";
+import { blockDefaults, validBlocks, readingModes } from "./blocks";
 import { maskDefaults, validMask } from "./readingMask";
 import { guideDefaults, validGuide } from "./guide";
 import { footerDefaults, validFooter } from "./footer";
@@ -72,10 +75,14 @@ export const backgrounds = [
   "graphite",
 ];
 export const readingDefaults = {
+  ...presentationDefaults,
+  ...surfaceDefaults,
   ...footerDefaults,
   ...guideDefaults,
   ...maskDefaults,
+  ...blockDefaults,
   readingMode: "auto",
+  arabicHarakat: "with",
   scrollSpeed: 180,
   textWidth: 680,
   textAlign: "start",
@@ -85,11 +92,15 @@ export const readingDefaults = {
 };
 export function validReadingPreferences(p) {
   return (
+    validSurface(p) &&
+    validPresentation(p) &&
     validFooter(p) &&
     validGuide(p) &&
     validMask(p) &&
-    (p.readingMode === undefined ||
-      ["auto", "standard"].includes(p.readingMode)) &&
+    validBlocks(p) &&
+    (p.arabicHarakat === undefined ||
+      ["with", "without"].includes(p.arabicHarakat)) &&
+    (p.readingMode === undefined || readingModes.includes(p.readingMode)) &&
     (p.scrollSpeed === undefined ||
       (Number.isFinite(p.scrollSpeed) &&
         p.scrollSpeed >= 50 &&
@@ -109,5 +120,32 @@ export function validReadingPreferences(p) {
         p.punctuationDelay >= 0 &&
         p.punctuationDelay <= 2)) &&
     (p.mirror === undefined || typeof p.mirror === "boolean")
+  );
+}
+
+export function pickReadingPreferences(p) {
+  const keys = [
+    ...Object.keys(readingDefaults),
+    "fontSize",
+    "lineHeight",
+    "background",
+  ];
+  return Object.fromEntries(
+    keys.filter((key) => p[key] !== undefined).map((key) => [key, p[key]]),
+  );
+}
+export function validDocumentPreferences(p) {
+  return (
+    !!p &&
+    typeof p === "object" &&
+    !Array.isArray(p) &&
+    validReadingPreferences(p) &&
+    (p.fontSize === undefined ||
+      (Number.isFinite(p.fontSize) && p.fontSize >= 16 && p.fontSize <= 64)) &&
+    (p.lineHeight === undefined ||
+      (Number.isFinite(p.lineHeight) &&
+        p.lineHeight >= 1.2 &&
+        p.lineHeight <= 2.5)) &&
+    (p.background === undefined || backgrounds.includes(p.background))
   );
 }

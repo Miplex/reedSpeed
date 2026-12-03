@@ -14,7 +14,7 @@ export default function Appearance({ settings, updateSettings, t }) {
             onClick={() => updateSettings({ background })}
           >
             <span className="background-sample" aria-hidden="true">
-              Aa
+              {t("fontSample")}
             </span>
             <span>{t(background)}</span>
           </button>

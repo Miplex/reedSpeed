@@ -1,3 +1,4 @@
+import ReadingSurfaceControls from "../reading/ReadingSurfaceControls";
 import Appearance from "../reading/Appearance";
 import React, { useRef } from "react";
 import {
@@ -9,7 +10,7 @@ import {
   Type,
 } from "lucide-react";
 import { Button, Card, Select } from "../../components/ui";
-import { languages } from "../../services/localization";
+import { languages, formatNumber } from "../../services/localization";
 export default function Settings({
   settings,
   updateSettings,
@@ -58,15 +59,16 @@ export default function Settings({
             <div className="settings-grid">
               {select(
                 "uiLanguage",
-                Object.entries(languages)
-                  .filter(([k]) => k !== "ar")
-                  .map(([value, label]) => ({ value, label })),
+                Object.keys(languages).map((value) => ({
+                  value,
+                  label: t("language" + value),
+                })),
               )}
               {select(
                 "readingLanguage",
                 Object.entries(languages).map(([value, label]) => ({
                   value,
-                  label,
+                  label: t("language" + value),
                 })),
               )}
               {select("theme", options(["light", "dark", "system"]))}
@@ -98,7 +100,7 @@ export default function Settings({
                   .sort((a, b) => a - b)
                   .map((value) => ({
                     value,
-                    label: String(value),
+                    label: formatNumber(value, t, { useGrouping: false }),
                   })),
               )}
               {select(
@@ -107,7 +109,7 @@ export default function Settings({
                   .sort((a, b) => a - b)
                   .map((value) => ({
                     value,
-                    label: String(value),
+                    label: formatNumber(value, t, { useGrouping: false }),
                   })),
               )}
               {select(
@@ -124,9 +126,19 @@ export default function Settings({
                   ]),
                 ]
                   .sort((a, b) => a - b)
-                  .map((value) => ({ value, label: String(value) })),
+                  .map((value) => ({
+                    value,
+                    label: formatNumber(value, t, { useGrouping: false }),
+                  })),
               )}
               <Appearance
+                settings={settings}
+                updateSettings={updateSettings}
+                t={t}
+              />
+            </div>
+            <div className={`reading-palette ${settings.background}`}>
+              <ReadingSurfaceControls
                 settings={settings}
                 updateSettings={updateSettings}
                 t={t}

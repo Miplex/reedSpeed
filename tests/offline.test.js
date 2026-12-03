@@ -45,6 +45,14 @@ function worker() {
   return { events, context, request, addAll, deleted, match };
 }
 describe("Production offline worker", () => {
+  it("keeps HTML and lazy chunks on the active version while an update waits", async () => {
+    const w = worker();
+    w.context.fetch.mockResolvedValue("<main>new-version HTML</main>");
+    expect(await w.request("/", "navigate")).toBe("<main>ReadSpeed</main>");
+    expect(await w.request("/assets/app.js")).toBe("app-code");
+    expect(serviceWorkerSource("v1", [])).not.toContain("skipWaiting()");
+  });
+
   it("precaches all build resources and only removes obsolete app caches", async () => {
     const w = worker();
     await new Promise((resolve) =>
@@ -65,7 +73,21 @@ describe("Production offline worker", () => {
     expect(await w.request("/", "navigate")).toContain("ReadSpeed");
     expect(await w.request("/assets/app.js")).toBe("app-code");
     expect(await w.request("/assets/app.css")).toBe("app-style");
-    expect(w.context.fetch).toHaveBeenCalledTimes(1);
+    expect(w.context.fetch).not.toHaveBeenCalled();
+  });
+  it("falls back to network if the shell cache was evicted", async () => {
+    const w = worker();
+    w.match.mockResolvedValueOnce(undefined);
+    w.context.fetch.mockResolvedValueOnce("online shell");
+    expect(await w.request("/", "navigate")).toBe("online shell");
+  });
+  it("keeps the active cache intact when installing a new manifest fails", async () => {
+    const w = worker();
+    w.addAll.mockRejectedValueOnce(Error("failed resource"));
+    let pending;
+    w.events.install({ waitUntil: (p) => (pending = p) });
+    await expect(pending).rejects.toThrow("failed resource");
+    expect(w.deleted).toEqual([]);
   });
   it("does not intercept external resources, writes or arbitrary paths", async () => {
     const w = worker();

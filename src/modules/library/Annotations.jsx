@@ -50,7 +50,7 @@ export default function Annotations({
       setEditing(null);
     } catch (e) {
       setError(
-        t(e.message === "invalidAnnotation" ? "invalidAnnotation" : "error"),
+        e.message === "invalidAnnotation" ? "invalidAnnotation" : "error",
       );
     } finally {
       setBusy(false);
@@ -78,7 +78,7 @@ export default function Annotations({
         </label>
         {error && (
           <p className="form-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="actions">
@@ -155,7 +155,7 @@ export default function Annotations({
                     onClick={() => onJump(resolved.start)}
                   >
                     {t("readFromHere")}
-                    <ArrowRight size={16} />
+                    <ArrowRight className="directional-icon" size={16} />
                   </Button>
                 )}
               </article>
@@ -181,7 +181,7 @@ export default function Annotations({
               }
               setDeleting(null);
             } catch {
-              setError(t("error"));
+              setError("error");
             } finally {
               setBusy(false);
             }

@@ -27,7 +27,7 @@ export default function TextEditor({ text, t, onSave, onCancel }) {
       await onSave(candidate);
       onCancel();
     } catch (e) {
-      setError(t(e.message === "invalidText" ? "invalidText" : "error"));
+      setError(e.message === "invalidText" ? "invalidText" : "error");
     } finally {
       setBusy(false);
     }
@@ -52,7 +52,7 @@ export default function TextEditor({ text, t, onSave, onCancel }) {
         >
           {Object.entries(languages).map(([key, label]) => (
             <option key={key} value={key}>
-              {label}
+              {t("language" + key)}
             </option>
           ))}
         </Select>
@@ -101,7 +101,7 @@ export default function TextEditor({ text, t, onSave, onCancel }) {
       )}
       {error && (
         <p className="form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="actions">

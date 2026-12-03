@@ -1,0 +1,150 @@
+.presentation-settings {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--reading-divider);
+  border-radius: 10px;
+  margin-block: 16px;
+}
+.presentation-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--reading-background);
+  color: var(--reading-text);
+}
+.presentation-source {
+  visibility: hidden;
+  pointer-events: none;
+}
+.book-pages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  justify-content: space-evenly;
+  gap: 24px;
+  overflow: hidden;
+}
+.book-page-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  box-sizing: content-box;
+}
+.book-page-text p {
+  margin: 0 0 var(--paragraph-spacing);
+}
+.book-page {
+  overflow: hidden;
+}
+.book-page + .book-page {
+  border-inline-start: 1px solid var(--reading-divider);
+  padding-inline-start: 12px;
+}
+.book-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  top: 0;
+  inset-inline-start: 0;
+}
+.presentation-navigation {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--reading-divider);
+  font-size: 12px;
+}
+.focus-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.focus-viewport {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.focus-text {
+  box-sizing: border-box;
+  width: 100%;
+  margin: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.focus-text-line {
+  min-height: 1em;
+  transition: opacity 100ms ease;
+}
+.focus-active-line {
+  font-weight: 600;
+}
+.focus-active-word {
+  background: var(--reading-selection);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  border-radius: 3px;
+}
+.focus-band {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  top: var(--focus-position);
+  transform: translateY(-50%);
+  height: var(--focus-height);
+  width: 100%;
+  border-block: 1px solid var(--reading-divider);
+}
+.focus-marker {
+  position: absolute;
+  top: var(--focus-position);
+  transform: translateY(-50%);
+  inset-inline-start: 6px;
+  z-index: 2;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .presentation-navigation {
+    padding-inline: 4px;
+  }
+  .presentation-navigation button {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-text-line {
+    transition: none;
+  }
+}
+.focus-word-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border-radius: 3px;
+  background: var(--reading-selection);
+  transition:
+    transform 140ms ease-out,
+    width 140ms ease-out,
+    height 140ms ease-out;
+}
+.focus-smooth-words .focus-text-line {
+  position: relative;
+  z-index: 1;
+}
+.focus-smooth-words .focus-active-word {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-word-highlight {
+    transition: none;
+  }
+}

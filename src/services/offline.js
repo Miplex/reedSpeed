@@ -17,7 +17,8 @@ self.addEventListener('fetch', event => {
   // These static files never vary by user. Preview servers may send Vary: Origin.
   const cached = path => caches.open(CACHE).then(cache => cache.match(path, { ignoreVary: true }));
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => cached('/index.html')));
+    // Keep the shell coherent with this worker's manifest until the waiting release activates.
+    event.respondWith(cached('/index.html').then(response => response || fetch(event.request)));
   } else if (URLS.includes(url.pathname)) {
     event.respondWith(cached(url.pathname).then(response => response || fetch(event.request)));
   }

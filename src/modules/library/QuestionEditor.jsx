@@ -1,3 +1,4 @@
+import { directionFor } from "../../services/localization";
 import React, { useState } from "react";
 import { ArrowUp, ArrowDown, Plus, Trash2 } from "lucide-react";
 import { Button, IconButton, Input } from "../../components/ui";
@@ -26,9 +27,7 @@ export default function QuestionEditor({ text, t, onSave, onCancel }) {
       await onSave({ ...text, questions });
       onCancel();
     } catch (e) {
-      setError(
-        t(e.message === "invalidQuestions" ? "invalidQuestions" : "error"),
-      );
+      setError(e.message === "invalidQuestions" ? "invalidQuestions" : "error");
     } finally {
       setBusy(false);
     }
@@ -72,7 +71,7 @@ export default function QuestionEditor({ text, t, onSave, onCancel }) {
             <span>{t("questionText")}</span>
             <textarea
               className="input"
-              dir="auto"
+              dir={directionFor(text.language)}
               lang={text.language}
               required
               maxLength={2000}
@@ -82,8 +81,8 @@ export default function QuestionEditor({ text, t, onSave, onCancel }) {
           </label>
           <div
             className="editor-options"
-            dir={text.language === "ar" ? "rtl" : "ltr"}
-            lang={text.language}
+            dir={directionFor(t.locale)}
+            lang={t.locale}
           >
             {q.options.map((option, i) => (
               <div key={i} className="editor-option">
@@ -98,7 +97,8 @@ export default function QuestionEditor({ text, t, onSave, onCancel }) {
                 </label>
                 <Input
                   aria-label={`${t("answerOption")} ${i + 1}`}
-                  dir="auto"
+                  dir={directionFor(text.language)}
+                  lang={text.language}
                   required
                   maxLength={2000}
                   value={option}
@@ -148,7 +148,7 @@ export default function QuestionEditor({ text, t, onSave, onCancel }) {
       </Button>
       {error && (
         <p className="form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="actions">

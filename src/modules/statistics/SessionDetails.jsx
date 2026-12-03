@@ -36,12 +36,12 @@ export default function SessionDetails({
   return (
     <div className="session-details">
       <Button variant="text" onClick={() => navigate("statistics")}>
-        <ArrowLeft size={18} />
+        <ArrowLeft className="directional-icon" size={18} />
         {t("statistics")}
       </Button>
       <div className="page-heading">
         <div>
-          <Badge>{session.language.toUpperCase()}</Badge>
+          <Badge>{t("language" + session.language)}</Badge>
           <h1>{t("sessionDetails")}</h1>
           <h3 dir="auto" lang={session.language}>
             {session.title}
@@ -115,11 +115,13 @@ export default function SessionDetails({
                   {t("question")} {a.question + 1}
                 </Badge>
                 {question ? (
-                  <div
-                    dir={session.language === "ar" ? "rtl" : "ltr"}
-                    lang={session.language}
-                  >
-                    <h3>{question.prompt}</h3>
+                  <div>
+                    <h3
+                      dir={session.language === "ar" ? "rtl" : "ltr"}
+                      lang={session.language}
+                    >
+                      {question.prompt}
+                    </h3>
                     <p
                       className={
                         a.answer === question.correct
@@ -127,12 +129,23 @@ export default function SessionDetails({
                           : "form-error"
                       }
                     >
-                      {t("yourAnswer")}: {question.options[a.answer]}
+                      {t("yourAnswer")}:{" "}
+                      <bdi
+                        dir={session.language === "ar" ? "rtl" : "ltr"}
+                        lang={session.language}
+                      >
+                        {question.options[a.answer]}
+                      </bdi>
                     </p>
                     {a.answer !== question.correct && (
                       <p>
                         {t("correctAnswer")}:{" "}
-                        {question.options[question.correct]}
+                        <bdi
+                          dir={session.language === "ar" ? "rtl" : "ltr"}
+                          lang={session.language}
+                        >
+                          {question.options[question.correct]}
+                        </bdi>
                       </p>
                     )}
                   </div>

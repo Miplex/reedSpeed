@@ -1,25 +1,31 @@
 import { storage } from "../../services/storage";
 import { textMetrics } from "../../core/content";
 import React, { useRef, useState, useEffect } from "react";
-import { Search, Upload, SlidersHorizontal, Star } from "lucide-react";
+import {
+  Search,
+  Upload,
+  SlidersHorizontal,
+  MoreHorizontal,
+} from "lucide-react";
 import {
   Button,
-  IconButton,
   Tabs,
   ProgressBar,
   Input,
   Select,
   TextCard,
   EmptyState,
+  Dropdown,
 } from "../../components/ui";
 import { languages } from "../../services/localization";
-import { TextAnalyzer } from "../../core/reading";
 export default function Library({
   t,
   texts,
   settings,
   onOpen,
   onImport,
+  onDeleteText,
+  onClearLibrary,
   importing = false,
   textStates = [],
   onToggleFavorite,
@@ -114,6 +120,17 @@ export default function Library({
           }}
         />
       </div>
+      {onClearLibrary && (
+        <div className="library-management">
+          <Button
+            variant="text"
+            disabled={importing || !texts.length}
+            onClick={onClearLibrary}
+          >
+            {t("clearLibrary")}
+          </Button>
+        </div>
+      )}
       <p className="small muted" role="status">
         {t("importFormats")}
       </p>
@@ -146,7 +163,7 @@ export default function Library({
           <option value="">{t("allLanguages")}</option>
           {Object.entries(languages).map(([key, name]) => (
             <option key={key} value={key}>
-              {name}
+              {t("language" + key)}
             </option>
           ))}
         </Select>
@@ -225,28 +242,47 @@ export default function Library({
                     </div>
                   }
                 />
-                <IconButton
-                  label={t(state?.favorite ? "removeFavorite" : "addFavorite")}
-                  aria-pressed={!!state?.favorite}
-                  onClick={() => onToggleFavorite(text)}
-                >
-                  <Star
-                    size={19}
-                    fill={state?.favorite ? "currentColor" : "none"}
-                  />
-                </IconButton>
+                <div className="library-actions">
+                  <Dropdown
+                    label={<MoreHorizontal size={20} />}
+                    ariaLabel={t("textActions") + ": " + text.title}
+                  >
+                    <button type="button" onClick={() => onOpen(text)}>
+                      {t("openText")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleFavorite(text)}
+                    >
+                      {t(state?.favorite ? "removeFavorite" : "addFavorite")}
+                    </button>
+                    {onDeleteText && (
+                      <button
+                        type="button"
+                        disabled={importing}
+                        onClick={() => onDeleteText(text)}
+                      >
+                        {t("deleteText")}
+                      </button>
+                    )}
+                  </Dropdown>
+                </div>
               </div>
             );
           })}
         </div>
       ) : (
         <EmptyState
-          title={t("noResults")}
-          body={t("noResultsSub")}
+          title={t(texts.length ? "noResults" : "emptyLibrary")}
+          body={t(texts.length ? "noResultsSub" : "emptyLibraryBody")}
           action={
             <Button
               variant="secondary"
               onClick={() => {
+                if (!texts.length) {
+                  input.current.click();
+                  return;
+                }
                 setCollection("all");
                 setLanguage("");
                 setDifficulty("");
@@ -254,7 +290,7 @@ export default function Library({
                 setQuery("");
               }}
             >
-              {t("reset")}
+              {t(texts.length ? "reset" : "importText")}
             </Button>
           }
         />

@@ -1,0 +1,80 @@
+/* UI direction comes from html.dir; content keeps its explicit lang/dir. */
+.directional-icon:dir(rtl) {
+  transform: scaleX(-1);
+}
+.brand,
+.prompter-brand,
+.mobile-brand {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+:where([lang="ru"], [lang="en"], [lang="tr"]) {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+:is(h1, h2, h3, .eyebrow, .brand-eyebrow):lang(ar) {
+  letter-spacing: normal;
+}
+.prompter-text:not([lang="ar"]),
+.block-display:not([lang="ar"]) .block-content {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+html[dir="rtl"] .book-scene {
+  transform-origin: center left;
+}
+/* Numbers/ratios and user content are isolated at their own rendering boundary. */
+bdi {
+  unicode-bidi: isolate;
+}
+.block-navigation-status,
+.presentation-navigation output {
+  overflow-wrap: anywhere;
+}
+html:lang(ar) .prompter-caption {
+  flex-wrap: wrap;
+}
+html:lang(ar) .language-chip {
+  max-width: 130px;
+  overflow-wrap: anywhere;
+}
+h1:lang(ar) {
+  line-height: 1.55;
+}
+h2:lang(ar),
+h3:lang(ar) {
+  line-height: 1.65;
+}
+.button:lang(ar),
+.select-label:lang(ar) {
+  line-height: 1.6;
+}
+
+.toast:dir(rtl) {
+  transform: translateX(50%);
+}
+/* Compact native picker in the shared header, including mobile and RTL. */
+.topbar .interface-language-select {
+  width: auto;
+  max-width: 140px;
+  min-height: 44px;
+  padding-block: 6px;
+  padding-inline: 10px 26px;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 12px;
+}
+@media (max-width: 380px) {
+  .topbar .interface-language-select {
+    max-width: 110px;
+    padding-inline-start: 6px;
+  }
+}

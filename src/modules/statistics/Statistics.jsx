@@ -73,7 +73,7 @@ export default function Statistics({
         >
           {Object.entries(languages).map(([key, name]) => (
             <option key={key} value={key}>
-              {name}
+              {t("language" + key)}
             </option>
           ))}
         </Select>

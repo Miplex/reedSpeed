@@ -1,3 +1,4 @@
+import { documentLanguage } from "../core/language";
 import { TextAnalyzer } from "../core/reading";
 import { ChunkWriter } from "./contentStore";
 import {
@@ -80,27 +81,37 @@ export async function importDocument(
       sections: sectionCount,
       available,
     });
+  let languageSample = "";
+  async function analyze(content, targetLanguage = language) {
+    if (typeof Worker === "undefined")
+      return TextAnalyzer.analyze(content, targetLanguage);
+    if (!statistics)
+      statistics = new Worker(new URL("./import.worker.js", import.meta.url), {
+        type: "module",
+      });
+    return new Promise((resolve, reject) => {
+      statsReject = reject;
+      statistics.onmessage = ({ data }) => {
+        statsReject = null;
+        resolve(data.metrics);
+      };
+      statistics.onerror = () => reject(Error("documentError"));
+      statistics.postMessage({
+        type: "analyze",
+        content,
+        language: targetLanguage,
+      });
+    });
+  }
   async function append(content, extra = {}) {
     checkAbort(signal);
     if (!content) return;
-    let metrics = extra.metrics;
-    if (!metrics && typeof Worker !== "undefined") {
-      if (!statistics)
-        statistics = new Worker(
-          new URL("./import.worker.js", import.meta.url),
-          { type: "module" },
-        );
-      metrics = await new Promise((resolve, reject) => {
-        statsReject = reject;
-        statistics.onmessage = ({ data }) => {
-          statsReject = null;
-          resolve(data.metrics);
-        };
-        statistics.onerror = () => reject(Error("documentError"));
-        statistics.postMessage({ type: "analyze", content, language });
-      });
-      checkAbort(signal);
-    }
+    languageSample += content.slice(
+      0,
+      Math.max(0, 8192 - languageSample.length),
+    );
+    const metrics = extra.metrics || (await analyze(content));
+    checkAbort(signal);
     if (writer) await writer.append(content, extra, metrics);
     else {
       checkAllocation((points + content.length) * 6, budget);
@@ -231,6 +242,19 @@ export async function importDocument(
     }
     checkAbort(signal);
     if (!words) throw Error("noExtractableText");
+    const detected = documentLanguage(languageSample, language);
+    if (detected !== language) {
+      language = detected;
+      metadata.language = detected;
+      if (writer) {
+        await writer.relabel(detected, async (content, locale) => {
+          checkAbort(signal);
+          return analyze(content, locale);
+        });
+        words = writer.words;
+      }
+    }
+    checkAbort(signal);
     processed = file.size;
     report();
     return writer

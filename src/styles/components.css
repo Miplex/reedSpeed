@@ -1843,3 +1843,57 @@ select {
 .saved-source {
   max-inline-size: 70ch;
 }
+.quiz-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.quiz-navigation .button {
+  min-height: 44px;
+}
+.library-management {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.library-actions {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 2;
+}
+.library-actions summary {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.library-actions .dropdown-content {
+  inset-inline-end: 0;
+  min-width: 170px;
+}
+.library-actions button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.library-actions button:hover {
+  background: var(--primary-soft);
+}
+.quiz-navigation .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.library-item:has(details[open]) {
+  z-index: 5;
+}

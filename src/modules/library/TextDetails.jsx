@@ -96,7 +96,7 @@ export default function TextDetails({
       ) : (
         <>
           <div className="preview-meta">
-            <Badge>{languages[text.language]}</Badge>
+            <Badge>{t("language" + text.language)}</Badge>
             <Badge>{t(text.difficulty)}</Badge>
             <Badge>{t(text.category)}</Badge>
           </div>
@@ -126,7 +126,7 @@ export default function TextDetails({
           <p className="small muted">{t("readySub")}</p>
           <Button onClick={() => onStart(text)}>
             {t(draft?.textId === text.id ? "continue" : "start")}
-            <ArrowRight size={17} />
+            <ArrowRight className="directional-icon" size={17} />
           </Button>
         </>
       )}

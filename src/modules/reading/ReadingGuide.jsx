@@ -1,3 +1,4 @@
+import { formatNumber } from "../../services/localization";
 import React, { useEffect, useRef, useState } from "react";
 import { GripHorizontal } from "lucide-react";
 import { GuideDrag, clampGuide } from "../../core/guide";
@@ -121,7 +122,7 @@ export default function ReadingGuide({
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow={Math.round(value)}
-          aria-valuetext={`${Math.round(value)}% ${t("guideFromTop")}`}
+          aria-valuetext={`${formatNumber(Math.round(value), t)}% ${t("guideFromTop")}`}
           title={t("guideDragHint")}
           onKeyDown={(e) => {
             if (

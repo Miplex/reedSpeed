@@ -51,6 +51,9 @@ export class SessionManager {
         this.storage.db.textStates,
       ],
       async () => {
+        const removed =
+          (await this.storage.db.settings.get("libraryRemoved"))?.value || [];
+        if (removed.includes(text.id)) throw Error("documentError");
         await this.storage.db.sessions.put(result);
         await this.storage.db.answers.bulkPut(
           selected.map((answer, index) => ({
@@ -66,6 +69,10 @@ export class SessionManager {
           favorite: false,
           ...previous,
           progress: 100,
+          readingResume: null,
+          ...(draft.readingPreferences
+            ? { readingPreferences: draft.readingPreferences }
+            : {}),
           lastReadAt: result.date,
         });
         await this.storage.draft(null);

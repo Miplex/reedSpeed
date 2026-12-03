@@ -9,14 +9,14 @@ import Comprehension from "../src/modules/comprehension/Comprehension";
 import Reading from "../src/modules/reading/Reading";
 import Results from "../src/modules/results/Results";
 import { defaults } from "../src/services/storage";
-import { translate } from "../src/services/localization";
+import { translate, createTranslator } from "../src/services/localization";
 import texts from "../src/data/texts/index.json";
 const noop = () => {};
 describe("Localized screens", () => {
-  for (const language of ["ru", "en", "tr"])
+  for (const language of ["ru", "en", "tr", "ar"])
     it(`renders every screen in ${language}`, () => {
       const props = {
-        t: (key) => translate(language, key),
+        t: createTranslator(language),
         settings: { ...defaults, uiLanguage: language },
         texts,
         sessions: [],
@@ -57,7 +57,7 @@ describe("Localized screens", () => {
         ),
       ).toContain(translate(language, "unscored"));
     });
-  it("renders a fresh reading session with text and an accessible pause control", () => {
+  it("keeps a fresh reading session paused until layout and fonts are ready", () => {
     const html = renderToString(
       <Reading
         text={texts[0]}
@@ -69,7 +69,8 @@ describe("Localized screens", () => {
       />,
     );
     expect(html).toContain(texts[0].body.split("\n\n")[0]);
-    expect(html).toContain('aria-label="Pause"');
+    expect(html).toContain('aria-label="Resume reading"');
+    expect(html).toContain('aria-busy="true"');
   });
   it("renders Arabic content in RTL without changing interface language", () => {
     const html = renderToString(
