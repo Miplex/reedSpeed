@@ -1,3 +1,8 @@
+import ReaderColorField, {
+  hexToHsv,
+  hsvToHex,
+} from "../src/modules/reading/ReaderColorPicker";
+import { ReaderSelectionContext } from "../src/modules/reading/ReaderSelection";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import React, { act } from "react";
@@ -183,6 +188,99 @@ async function range(label, value) {
 }
 
 describe("Mobile Reader UI and existing playback", () => {
+  for (const [key, prefs] of [
+    ["fontSize", {}],
+    ["lineHeight", {}],
+    ["textWidth", {}],
+    ["paragraphSpacing", {}],
+    ["guidePosition", {}],
+    ["footerOpacity", {}],
+    ["viewMargin", { readingPresentation: "focus" }],
+    ["blockWindowLines", { readingMode: "block", blockVariant: "D" }],
+    [
+      "maskTransitionHeight",
+      { textDisplay: "maskBelow", maskStyle: "gradient" },
+    ],
+  ])
+    it(`previews ${key} without remount and restores after touch release`, async () => {
+      await mount(prefs);
+      await click(host.querySelector(".reader-panel-grip"));
+      const surface = host.querySelector(".prompter-text");
+      const input = host.querySelector(
+        `.prompter-settings input[aria-label="${t(key)}"]`,
+      );
+      expect(input).toBeTruthy();
+      await act(async () => {
+        const e = new Event("pointerdown", { bubbles: true });
+        Object.assign(e, { pointerType: "touch", pointerId: 1 });
+        input.dispatchEvent(e);
+      });
+      expect(host.querySelector(".reader-live-preview")).toBeTruthy();
+      expect(
+        input.closest("label").classList.contains("reader-preview-active"),
+      ).toBe(true);
+      await act(async () => window.dispatchEvent(new Event("pointerup")));
+      await act(async () => new Promise((r) => setTimeout(r, 220)));
+      expect(host.querySelector(".reader-live-preview")).toBeNull();
+      expect(host.querySelector(".prompter-text")).toBe(surface);
+      expect(last().wordPosition).toBe(12);
+    });
+  it("clears keyboard preview when closing settings during adjustment", async () => {
+    await mount();
+    await click(host.querySelector(".reader-panel-grip"));
+    const input = host.querySelector(`input[aria-label="${t("fontSize")}"]`);
+    await act(async () =>
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      ),
+    );
+    expect(host.querySelector(".reader-live-preview")).toBeTruthy();
+    await click(host.querySelector(".reader-panel-grip"));
+    expect(host.querySelector(".reader-live-preview")).toBeNull();
+  });
+  it("converts HSV colors without losing grayscale or RGB primaries", () => {
+    for (const color of [
+      "#ff0000",
+      "#00ff00",
+      "#0000ff",
+      "#ffffff",
+      "#000000",
+      "#879abc",
+    ])
+      expect(hsvToHex(hexToHsv(color))).toBe(color);
+  });
+  for (const action of ["cancel", "apply"])
+    it(`custom picker previews immediately and supports ${action}`, async () => {
+      const changed = vi.fn();
+      await act(async () =>
+        root.render(
+          <ReaderSelectionContext.Provider value={{ closeLabel: t("close") }}>
+            <div className="reader-mobile">
+              <ReaderColorField
+                value="#fff9dd"
+                label={t("surfaceCustomColor")}
+                t={t}
+                onChange={changed}
+              />
+            </div>
+          </ReaderSelectionContext.Provider>,
+        ),
+      );
+      expect(host.querySelector('input[type="color"]')).toBeNull();
+      await click(host.querySelector(".reader-color-trigger"));
+      await click(
+        [...host.querySelectorAll(".reader-color-swatches button")].find(
+          (e) => e.getAttribute("aria-label") === "#12151c",
+        ),
+      );
+      expect(changed).toHaveBeenLastCalledWith("#12151c");
+      await click(byText(action));
+      if (action === "cancel")
+        expect(changed).toHaveBeenLastCalledWith("#fff9dd");
+      else expect(changed).toHaveBeenLastCalledWith("#12151c");
+      expect(host.querySelector(".reader-color-dialog")).toBeNull();
+    });
+
   it("animates dismissal of existing Reader modals without completing the session", async () => {
     await mount();
     await click(host.querySelector(".reader-panel-grip"));

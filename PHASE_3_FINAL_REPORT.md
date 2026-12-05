@@ -114,3 +114,34 @@ Raw before/after comparison: `docs/phase3-results/desktop-comparison.json`. Afte
 Физические телефоны, реальный finger input, реальные notch/keyboard safe areas, Safari/Firefox и production offline/update в этой фазе не проверялись. Touch проверен через Pointer Events tests; browser drag — мышью. Native Fullscreen в in-app Chromium недоступен, проверен существующий error path; работа Fullscreen API на целевом устройстве требует device acceptance. Существующие ограничения PDF/import и платформ не изменялись.
 
 Новая логика чтения, отдельный мобильный Engine/Timer/RAF, зависимости, schema migration и Desktop redesign не вводились.
+
+## Mandatory addendum — Mobile Live Preview & Custom Color Picker
+
+Реализовано 5 декабря 2026, строго ≤767 CSS px. Предыдущие результаты отчёта относятся к соответствующим итерациям; текущий полный результат — **377/377 tests, 26 файлов**.
+
+### A. In-app color picker
+
+Новый `src/modules/reading/ReaderColorPicker.jsx` заменяет user-facing native color input только в мобильном Reader. Компонент использует существующий Reader context, Modal и callbacks ReadingSurfaceControls; Desktop возвращает прежние label/input type=color. Никаких сторонних зависимостей, schema migrations или отдельных preference stores не добавлено.
+
+Возможности: Hue 0–359°, Saturation 0–100%, Value 0–100%; preview swatch, editable HEX с проверкой шести цифр, RGB values, десять preset swatches, Cancel/Apply. Неполный HEX блокирует Apply. Изменения немедленно проходят прежний callback и видны на документе; Cancel/Close восстанавливают исходный цвет тем же callback, Apply оставляет выбранное значение. Параметры документа, override и существующая очередь persistence сохранены. При переходе на Desktop незавершённый picker закрывается с откатом; фокус после закрытия возвращается к trigger.
+
+Picker наследует Light/Dark/Reader palette и направление UI. Добавлены подписи во все RU/EN/TR/AR словари; parity — 443 ключа. Цветовые swatches, range inputs и действия имеют touch areas ≥44 px. HEX/RGB числа имеют LTR presentation внутри RTL UI. Desktop native input не заменяется.
+
+### B. Translucent Live Preview
+
+Новый `useLivePreview.js` подключён к существующему Settings aside через event capture. Он автоматически охватывает range controls дочерних components: шрифт, line height, ширину, paragraph spacing, Book/Focus margins, размеры блока/окна, guide, masking/opacity, а также HSV/HEX/presets picker. Существующие callbacks обновляют визуальное состояние немедленно; изменения settings не debounce-ятся.
+
+При pointer/touch adjustment фон/blur панели убираются, неактивные labels приглушаются, активная область сохраняет непрозрачный контрастный фон, outline, track/thumb/label/value. Opacity всего aside не уменьшается. Геометрия Reading Surface не меняется; активная карточка не меняет padding/размер input. Цветовой dialog в preview также прозрачен, backdrop blur временно убран.
+
+Pointer release/cancel восстанавливает оформление через 180 ms; keyboard/input adjustment — через 700 ms покоя с плавной сменой фона. UI timeout не управляет Engine/Timer. Закрытие Settings, смена breakpoint и unmount очищают preview classes/timeouts. Состояние UI не remount-ит Reading и не вводит новые cursor/measurement algorithms. На Desktop preview listeners не подключаются, CSS ограничен mobile media queries.
+
+### Проверки addendum
+
+- **377/377 tests, 26 файлов**; production build успешен, 1703 modules. Прежнее предупреждение Vite о chunks >500 kB сохранено. git diff --check проходит.
+- 13 новых tests: pointer/touch preview и восстановление для fontSize/lineHeight/textWidth/paragraphSpacing/guidePosition/footerOpacity/viewMargin/blockWindowLines/maskTransitionHeight; закрытие Settings во время keyboard adjustment; HSV↔HEX round trips; immediate color preview и Cancel/Apply. Проверяется прежний DOM source surface и canonical cursor.
+- Browser: picker в 14 комбинациях RU/EN/TR/AR × Light/Dark; для RU ширины 360/390/412/767, для остальных 390. Нативных color inputs на mobile — 0, horizontal overflow нет, dialog bounds внутри viewport. Проверены HEX validation, keyboard live preview и изменения цвета документа. Evidence: `docs/mobile-live-preview/checks.json`, `picker.jpg`, `color-preview.jpg`, `slider-preview.jpg`.
+- ≥768 px: browser подтвердил один native color input и ноль custom triggers при custom surface. Контрольные Book screenshots 768/1024/1280/1440 полностью совпали decoded RGB с предыдущими изображениями без масок (`docs/mobile-live-preview/desktop-comparison.json`).
+
+Изменены Reading.jsx, ReadingSurfaceControls.jsx, mobile.css, четыре dictionaries, tests/mobile-reader.test.jsx; добавлены ReaderColorPicker.jsx/useLivePreview.js и evidence. Core/Reader Engine, общие styles, App/navigation и dependencies этим addendum не менялись.
+
+Физический Android/finger, системные плотности/font scaling и Safari/Firefox не проверены; touch event paths покрыты tests, browser input проверен в Chromium. Отдельная RGB-редактура и двухмерное SV-поле не добавлялись: RGB отображаются значениями, Hue/Saturation/Value редактируются самостоятельными sliders, как требует addendum.

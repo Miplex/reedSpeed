@@ -433,5 +433,13 @@
   "mobileContinue": "Devam et",
   "readerPanelSwipe": "Paneli kaydırarak aç",
   "readerPanelSwipeDescription": "Kontrolleri açmak veya genişletmek için panel tutamacını yukarı kaydırmaya izin ver",
-  "readerSettingsResize": "Okuma ayarlarının yüksekliğini değiştir"
+  "readerSettingsResize": "Okuma ayarlarının yüksekliğini değiştir",
+  "selectedColor": "Seçilen renk",
+  "colorHue": "Ton",
+  "colorSaturation": "Doygunluk",
+  "colorValue": "Parlaklık",
+  "colorPresets": "Hazır renkler",
+  "apply": "Uygula",
+  "colorHex": "HEX",
+  "colorRgb": "RGB"
 }

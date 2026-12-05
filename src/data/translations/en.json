@@ -433,5 +433,13 @@
   "mobileContinue": "Resume",
   "readerPanelSwipe": "Open panel with a swipe",
   "readerPanelSwipeDescription": "Allow an upward swipe on the panel handle to open or expand controls",
-  "readerSettingsResize": "Resize reading settings"
+  "readerSettingsResize": "Resize reading settings",
+  "selectedColor": "Selected color",
+  "colorHue": "Hue",
+  "colorSaturation": "Saturation",
+  "colorValue": "Brightness",
+  "colorPresets": "Color presets",
+  "apply": "Apply",
+  "colorHex": "HEX",
+  "colorRgb": "RGB"
 }

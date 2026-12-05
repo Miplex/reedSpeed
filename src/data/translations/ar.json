@@ -433,5 +433,13 @@
   "mobileContinue": "متابعة",
   "readerPanelSwipe": "فتح اللوحة بالسحب",
   "readerPanelSwipeDescription": "السماح بسحب مقبض اللوحة لأعلى لفتح عناصر التحكم أو توسيعها",
-  "readerSettingsResize": "تغيير ارتفاع قائمة إعدادات القراءة"
+  "readerSettingsResize": "تغيير ارتفاع قائمة إعدادات القراءة",
+  "selectedColor": "اللون المحدد",
+  "colorHue": "درجة اللون",
+  "colorSaturation": "التشبع",
+  "colorValue": "السطوع",
+  "colorPresets": "ألوان جاهزة",
+  "apply": "تطبيق",
+  "colorHex": "الرمز السداسي (HEX)",
+  "colorRgb": "قيم RGB"
 }

@@ -433,5 +433,13 @@
   "mobileContinue": "Продолжить",
   "readerPanelSwipe": "Открывать панель свайпом",
   "readerPanelSwipeDescription": "Разрешить открытие и раскрытие панели управления жестом свайпа",
-  "readerSettingsResize": "Изменить высоту меню настроек"
+  "readerSettingsResize": "Изменить высоту меню настроек",
+  "selectedColor": "Выбранный цвет",
+  "colorHue": "Тон",
+  "colorSaturation": "Насыщенность",
+  "colorValue": "Яркость",
+  "colorPresets": "Готовые цвета",
+  "apply": "Применить",
+  "colorHex": "HEX",
+  "colorRgb": "RGB"
 }

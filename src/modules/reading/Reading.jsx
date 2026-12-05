@@ -1,3 +1,4 @@
+import useLivePreview from "./useLivePreview";
 import { ReaderSelectionContext } from "./ReaderSelection";
 import { formatNumber } from "../../services/localization";
 import {
@@ -930,6 +931,7 @@ export default function Reading({
       closeMobilePanel();
     }
   }
+  const livePreview = useLivePreview(isMobile, panel);
   const panelSwipeEnabled = settings.readerPanelSwipe !== false;
   const paragraphIndex = Math.max(
     0,
@@ -1083,7 +1085,8 @@ export default function Reading({
           inert={isMobile && navigationBusy ? true : undefined}
         >
           <aside
-            className="prompter-settings"
+            className={`prompter-settings ${livePreview.preview ? "reader-live-preview" : ""}`}
+            {...livePreview.handlers}
             style={
               isMobile
                 ? { "--mobile-settings-height": `${settingsHeight}dvh` }

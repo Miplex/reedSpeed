@@ -1,3 +1,4 @@
+import ReaderColorField from "./ReaderColorPicker";
 import { formatNumber } from "../../services/localization";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Button, Select } from "../../components/ui";
@@ -58,17 +59,13 @@ export default function ReadingSurfaceControls({
         ))}
       </Select>
       {settings.readingSurface === "custom" && (
-        <label className="surface-color">
-          {t("surfaceCustomColor")}
-          <input
-            type="color"
-            value={settings.readingSurfaceColor}
-            disabled={disabled}
-            onChange={(e) =>
-              updateSettings({ readingSurfaceColor: e.target.value })
-            }
-          />
-        </label>
+        <ReaderColorField
+          label={t("surfaceCustomColor")}
+          t={t}
+          value={settings.readingSurfaceColor}
+          disabled={disabled}
+          onChange={(color) => updateSettings({ readingSurfaceColor: color })}
+        />
       )}
       <Select
         label={t("readingTextMode")}
@@ -84,17 +81,13 @@ export default function ReadingSurfaceControls({
         ))}
       </Select>
       {settings.readingTextMode === "custom" && (
-        <label className="surface-color">
-          {t("surfaceCustomText")}
-          <input
-            type="color"
-            value={settings.readingTextColor}
-            disabled={disabled}
-            onChange={(e) =>
-              updateSettings({ readingTextColor: e.target.value })
-            }
-          />
-        </label>
+        <ReaderColorField
+          label={t("surfaceCustomText")}
+          t={t}
+          value={settings.readingTextColor}
+          disabled={disabled}
+          onChange={(color) => updateSettings({ readingTextColor: color })}
+        />
       )}
       <div
         className="surface-sample"

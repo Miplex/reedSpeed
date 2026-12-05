@@ -820,3 +820,229 @@
     }
   }
 }
+@media (max-width: 767px) {
+  .reader-mobile .reader-color-trigger {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--reading-divider);
+    border-radius: 12px;
+    background: var(--reading-control-background);
+    color: var(--reading-control-text);
+    font: inherit;
+  }
+  .reader-color-trigger > span {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid #8888;
+  }
+  .reader-mobile .reader-color-dialog {
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+  }
+  .reader-color-preview {
+    height: 44px;
+    border: 1px solid #8888;
+    border-radius: 12px;
+    margin-block: 12px;
+  }
+  .reader-hex-field {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .reader-hex-field input {
+    min-height: 44px;
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    background: var(--reading-control-background);
+    color: var(--reading-control-text);
+    border: 1px solid var(--reading-divider);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .reader-rgb {
+    display: block;
+    margin-block: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .reader-color-swatches {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+    gap: 4px;
+    margin-block: 12px;
+  }
+  .reader-color-swatches button {
+    min-width: 44px;
+    min-height: 44px;
+    background: var(--swatch);
+    border: 2px solid #8888;
+    border-radius: 12px;
+  }
+  .reader-color-swatches button[aria-pressed="true"] {
+    outline: 2px solid var(--reading-control-text);
+    outline-offset: 1px;
+  }
+  .reader-color-actions {
+    display: flex;
+    gap: 12px;
+    position: sticky;
+    bottom: 0;
+    padding-block: 12px;
+    background: var(--reading-control-background);
+  }
+  .reader-color-actions button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .reader-mobile .prompter-settings {
+    transition:
+      background-color 0.18s,
+      box-shadow 0.18s;
+  }
+  .reader-mobile .prompter-settings.reader-live-preview,
+  .reader-mobile .reader-live-preview .reader-color-dialog {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  .reader-live-preview label:not(.reader-preview-active),
+  .reader-live-preview > .section-heading,
+  .reader-live-preview > .reader-settings-resizer {
+    opacity: 0.12;
+  }
+  .reader-live-preview .reader-preview-active {
+    opacity: 1;
+    background: var(--reading-control-background);
+    color: var(--reading-control-text);
+    outline: 1px solid var(--reading-divider);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px #0003;
+    position: relative;
+    z-index: 5;
+  }
+  .reader-live-preview .reader-preview-active input[type="range"] {
+    min-height: 44px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reader-mobile .prompter-settings {
+      transition: none;
+    }
+  }
+}
+@media (max-width: 767px) {
+  .reader-hex-field {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .reader-live-preview .reader-color-dialog::backdrop {
+    background: #0000000a;
+    backdrop-filter: none;
+  }
+}
+
+/* Glow-only mode controls. Playback, dialogs and sliders keep their own styles. */
+@media (max-width: 767px) {
+  .prompter.reader-mobile .reader-panel-toolbar > button,
+  .prompter.reader-mobile .reader-section-navigation > button,
+  .prompter.reader-mobile .footer-mode-actions > button {
+    background: transparent;
+    background-image: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    color: var(--reading-muted);
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+    text-shadow: none;
+    filter: none;
+    transition:
+      color 180ms ease,
+      text-shadow 180ms ease,
+      filter 180ms ease,
+      transform 180ms ease;
+  }
+  .reader-mobile .reader-panel-toolbar > button svg,
+  .reader-mobile .reader-section-navigation > button svg {
+    transition: stroke-width 180ms ease;
+  }
+  .prompter.reader-mobile.reader-panel-expanded .reader-panel-grip,
+  .prompter.reader-mobile.reader-panel-expanded .reader-panel-title,
+  .prompter.reader-mobile.reader-panel-compact
+    .reader-panel-toolbar
+    > button[aria-controls="mobile-reader-tools"]:not(.reader-panel-grip),
+  .prompter.reader-mobile.reader-panel-navigation
+    .reader-panel-toolbar
+    > button[aria-controls="mobile-reader-navigation"],
+  .prompter.reader-mobile .reader-section-navigation > button[aria-current],
+  .prompter.reader-mobile .footer-mode-actions > button[aria-pressed="true"] {
+    color: color-mix(in srgb, var(--reading-control-text) 70%, var(--primary));
+    text-shadow: 0 0 7px color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  .prompter.reader-mobile.reader-panel-expanded .reader-panel-grip svg,
+  .prompter.reader-mobile.reader-panel-navigation
+    .reader-panel-toolbar
+    > button[aria-controls="mobile-reader-navigation"]
+    svg,
+  .prompter.reader-mobile
+    .reader-section-navigation
+    > button[aria-current]
+    svg {
+    filter: drop-shadow(
+      0 0 4px color-mix(in srgb, var(--primary) 45%, transparent)
+    );
+  }
+  .prompter.reader-mobile
+    :is(.reader-panel-toolbar, .reader-section-navigation, .footer-mode-actions)
+    > button:hover:not(:disabled) {
+    color: var(--reading-control-text);
+    text-shadow: 0 0 5px color-mix(in srgb, var(--primary) 25%, transparent);
+  }
+  .prompter.reader-mobile
+    :is(.reader-panel-toolbar, .reader-section-navigation, .footer-mode-actions)
+    > button:active:not(:disabled) {
+    color: var(--reading-control-text);
+    filter: brightness(1.2);
+  }
+  .prompter.reader-mobile
+    :is(.reader-panel-toolbar, .reader-section-navigation, .footer-mode-actions)
+    > button:focus-visible {
+    outline: none;
+    color: var(--reading-control-text);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    filter: drop-shadow(
+      0 0 5px color-mix(in srgb, var(--primary) 55%, transparent)
+    );
+  }
+  .prompter.reader-mobile
+    :is(.reader-panel-toolbar, .reader-section-navigation)
+    > button:focus-visible
+    svg {
+    stroke-width: 2.5;
+  }
+  .prompter.reader-mobile .reader-section-navigation > button:disabled {
+    opacity: 0.45;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prompter.reader-mobile
+      :is(
+        .reader-panel-toolbar,
+        .reader-section-navigation,
+        .footer-mode-actions
+      )
+      > button,
+    .reader-mobile .reader-panel-toolbar > button svg,
+    .reader-mobile .reader-section-navigation > button svg {
+      transition: none;
+    }
+  }
+}

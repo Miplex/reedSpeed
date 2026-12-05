@@ -615,3 +615,17 @@ Phase 1 одобрен пользователем после Phase 0 и выпо
 **364/364 tests**, production build успешен. Проверены 16 browser combinations RU/EN/TR/AR × два диалога × portrait/landscape, overflow отсутствует. Четыре Desktop Book пары на 768/1024/1280/1440 полностью совпали пиксельно. Engine/settings persistence не изменены; новых dependencies нет. Файлы, screenshots и ограничения: [docs/READER_DIALOGS_DESIGN.md](docs/READER_DIALOGS_DESIGN.md).
 
 Цвета Reader dialogs синхронизированы с выбранной палитрой через существующий «Фон чтения»: фон/текст/индикаторы/рамки меняются вместе, glass-эффект сохранён. Browser проверка Бумага/Сепия/Графит; 364/364 tests, production build успешен. Только mobile CSS.
+
+## Phase 3 Addendum — Mobile Color Picker / Live Preview
+
+В mobile Reader native color input заменён in-app HSV picker: Hue/Saturation/Value, HEX validation, RGB values, preview/presets, Cancel rollback и Apply. Desktop input type=color сохранён. Цвета изменяются прежними callbacks с документными preferences/persistence, без отдельного settings store.
+
+Settings Live Preview охватывает визуальные ranges через delegation: фон/blur панели временно прозрачны, активный control полностью контрастен; pointer/touch/keyboard поддерживаются, release/cancel/закрытие очищают UI state. Reading Engine, source DOM и cursor algorithms не заменены. CSS только ≤767 px.
+
+**377/377 tests**, production build успешен. Browser picker: 14 RU/EN/TR/AR × Light/Dark/width combinations без overflow и native color fields. Desktop Book 768/1024/1280/1440: 4/4 screenshots совпали пиксельно, native picker подтверждён. Обновлён обязательный [PHASE_3_FINAL_REPORT.md](PHASE_3_FINAL_REPORT.md) с файлами, проверками, evidence и ограничениями.
+
+## Mobile Reader — Glow-only panel selectors
+
+Убраны фоновые заливки, границы и карточки у toolbar/panel-mode/section-navigation selectors исключительно ≤767 px. Активный пункт использует мягкий text/icon glow от существующего --primary с palette-aware цветом, неактивные пункты muted. Hover/pressed/focus различимы без заливки; переходы 180 ms и reduced-motion. Области касания ≥44×44, исходные callbacks/aria semantics не менялись. Play/Pause, sliders, dialogs и destructive actions не затронуты.
+
+Browser computed styles: transparent backgrounds, border 0, box-shadow none, toolbar targets 44×44. Активная Library имеет glow, остальные nav items — без glow. Desktop Book 768/1024/1280/1440: 4/4 raw screenshot пары совпали пиксельно (`docs/glow-only/comparison.json`). 377/377 tests, production build успешен. Source-изменение только src/modules/reading/mobile.css.
