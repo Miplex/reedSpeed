@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ReadSpeed</string>
+    <string name="title_activity_main">ReadSpeed</string>
+    <string name="package_name">com.miplex.readspeed</string>
+    <string name="custom_url_scheme">com.miplex.readspeed</string>
+</resources>

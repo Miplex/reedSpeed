@@ -1,0 +1,181 @@
+[
+  {
+    "file": "ru-light-auto-768-settings-closed.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 62
+  },
+  {
+    "file": "ru-light-auto-768-settings-open.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 60
+  },
+  {
+    "file": "ru-light-auto-1024-settings-closed.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 61
+  },
+  {
+    "file": "ru-light-auto-1024-settings-open.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-auto-1280-settings-closed.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 61
+  },
+  {
+    "file": "ru-light-auto-1280-settings-open.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 61
+  },
+  {
+    "file": "ru-light-auto-1440-settings-closed.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 59
+  },
+  {
+    "file": "ru-light-auto-1440-settings-open.jpg",
+    "identical": false,
+    "difference_bounds": [
+      0,
+      760,
+      8,
+      768
+    ],
+    "different_pixels": 63
+  },
+  {
+    "file": "ru-light-standard-book-768.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-book-1024.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-book-1280.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-book-1440.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-focus-768.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-focus-1024.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-focus-1280.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ru-light-standard-focus-1440.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-768-settings-closed.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-768-settings-open.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-1024-settings-closed.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-1024-settings-open.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-1280-settings-closed.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-1280-settings-open.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-1440-settings-closed.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  },
+  {
+    "file": "ar-dark-auto-1440-settings-open.jpg",
+    "identical": true,
+    "difference_bounds": null,
+    "different_pixels": 0
+  }
+]

@@ -1,0 +1,301 @@
+{
+  "date": "2026-12-04",
+  "scope": "PROMPT 1 audit only; before screenshots; no UI implementation",
+  "browser": "ChatGPT in-app Chromium",
+  "document_id": "ru-garden",
+  "document_language": "ru",
+  "document_words": 143,
+  "reader_state": "paused, source anchor 0, footer compact 208, fontSize 20, lineHeight 1.9, textWidth 680, guide 38%",
+  "desktop_frames": 24,
+  "all_frames": 39,
+  "source_files_verified": 130,
+  "modified_source_files": [],
+  "tests": {
+    "passed": 320,
+    "files": 25
+  },
+  "frames": [
+    {
+      "file": "ar-dark-auto-1024-settings-closed.jpg",
+      "sha256": "45059ee8f32b893716e064424e05e80898d1e05f406683333530aa72f456abd5",
+      "image_width": 1024,
+      "image_height": 900,
+      "viewport_width": 1024,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-1024-settings-open.jpg",
+      "sha256": "96dcbd431b190993e07a08556c5c72eb9508e5a0eed6820f493e8e4b6f09e0b8",
+      "image_width": 1024,
+      "image_height": 900,
+      "viewport_width": 1024,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-1280-settings-closed.jpg",
+      "sha256": "3f235e5bdb4d441ecc5a24558e448733c7b38906f6408fe166026b5cec5ceed0",
+      "image_width": 1280,
+      "image_height": 900,
+      "viewport_width": 1280,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-1280-settings-open.jpg",
+      "sha256": "86583fe61d1985695003a7ef8149e1bdd4175dd4ed5096c70e488539f9cedf21",
+      "image_width": 1280,
+      "image_height": 900,
+      "viewport_width": 1280,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-1440-settings-closed.jpg",
+      "sha256": "b7d3bb64337f535a2545f8cc6ef1c71c0e5167884e805978975a45d5385fee3e",
+      "image_width": 1440,
+      "image_height": 900,
+      "viewport_width": 1440,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-1440-settings-open.jpg",
+      "sha256": "1c6d42266d61fae55fe8029b157094ac8979fd2f4ebb6f2cef88ae1df0f1ca92",
+      "image_width": 1440,
+      "image_height": 900,
+      "viewport_width": 1440,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-768-settings-closed.jpg",
+      "sha256": "6f2da105b1afd1317f2d0f7fcd3ba8641d4bcdb3945682c556c2206d25ab1ffb",
+      "image_width": 768,
+      "image_height": 900,
+      "viewport_width": 768,
+      "viewport_height": 900
+    },
+    {
+      "file": "ar-dark-auto-768-settings-open.jpg",
+      "sha256": "16b8c36504f1bb1eabd35d02ee83a58f1135943e8a1ff6bf1c7e23298add91c9",
+      "image_width": 768,
+      "image_height": 900,
+      "viewport_width": 768,
+      "viewport_height": 900
+    },
+    {
+      "file": "mobile-A.jpg",
+      "sha256": "c1715550d4de5461ba6cd78c344305646b74b81f1bf849b0e8df07a1c62f00f6",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-B.jpg",
+      "sha256": "ef29b3db34fd195dd24957a5b8f43490286c055b43ef5a8bc8aca89a9963a0e6",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-C.jpg",
+      "sha256": "44fc2f4a4efcbe2311ddd4c4d96ccf79fc0597b6f57b0c2dc21dc9757754b0ae",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-D.jpg",
+      "sha256": "5faefaa996f1e3a9be018d563e0d0abd6fc419cd0622a994849c09bef39e554a",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-E.jpg",
+      "sha256": "f220258ffe4f83ef266afaf9217e7f8e4a6db84a9f4e61c177f242eb9d5a08df",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-auto-360.jpg",
+      "sha256": "aeb5ac5581a75e7f41929960b0446bb82c5cbf044b3537fb2df739d241fb8541",
+      "image_width": 360,
+      "image_height": 800
+    },
+    {
+      "file": "mobile-auto-390.jpg",
+      "sha256": "b9d11f53ae8161752bcfbe1275a4f330d792f883a998eb869aabfc592dd1f8a0",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-auto-412.jpg",
+      "sha256": "2a206692c7940a006fe62d1927546eeba621bbaa42bd667a76adec9b6d04ac4c",
+      "image_width": 412,
+      "image_height": 915
+    },
+    {
+      "file": "mobile-auto-767.jpg",
+      "sha256": "8bd7d36a50936e7f39f2ac5ec89229011ba388de5e3827ac8378cbff6d48a1ee",
+      "image_width": 767,
+      "image_height": 900
+    },
+    {
+      "file": "mobile-auto.jpg",
+      "sha256": "abe2bd99caa06cf5ee799f93e24376bd69acaff18a12302d5eed431cc212e34e",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-book.jpg",
+      "sha256": "7a424e76b16f84ca429c75750c27c726a26d6eb03b8e8051cc684790bc1c146a",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-focus.jpg",
+      "sha256": "ca50a825c3ef1d7b7a7c7d4e79b145d5041549ad2d87390dbec580aa333ebc95",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-guided.jpg",
+      "sha256": "abe2bd99caa06cf5ee799f93e24376bd69acaff18a12302d5eed431cc212e34e",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-rsvp.jpg",
+      "sha256": "aa07e686a72ef68c591fcbd0d5956f1bee183378a761c33564c1928500354551",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "mobile-standard.jpg",
+      "sha256": "abe2bd99caa06cf5ee799f93e24376bd69acaff18a12302d5eed431cc212e34e",
+      "image_width": 390,
+      "image_height": 844
+    },
+    {
+      "file": "ru-light-auto-1024-settings-closed.jpg",
+      "sha256": "fd896be8c56cab2ef846946a7a8a00d5cf74382ef9b9ad29ffe85cc288de9fe8",
+      "image_width": 1024,
+      "image_height": 900,
+      "viewport_width": 1024,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-1024-settings-open.jpg",
+      "sha256": "962fba0b5f4bd4fe77c21f8d83b47fa7529bdd874647d96974c9b63ad51d3512",
+      "image_width": 1024,
+      "image_height": 900,
+      "viewport_width": 1024,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-1280-settings-closed.jpg",
+      "sha256": "42870ce84a9e7d39e7259ac855231c8d70263d046be3ff4a1630e21f43a839e5",
+      "image_width": 1280,
+      "image_height": 900,
+      "viewport_width": 1280,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-1280-settings-open.jpg",
+      "sha256": "f7185ca447c1d0909e80ef266edbfc03fad002f5a50a238fb33645aa07104330",
+      "image_width": 1280,
+      "image_height": 900,
+      "viewport_width": 1280,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-1440-settings-closed.jpg",
+      "sha256": "8acafaacd784256a1a7bfd5e3a095f3517dd17dc7acd158204ec1fd78c732c8c",
+      "image_width": 1440,
+      "image_height": 900,
+      "viewport_width": 1440,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-1440-settings-open.jpg",
+      "sha256": "b7ac5d299f1f9cd023b118d5ed86f279c7a2070a6ed0e1a506dc4b7574b42bc9",
+      "image_width": 1440,
+      "image_height": 900,
+      "viewport_width": 1440,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-768-settings-closed.jpg",
+      "sha256": "a092b3f4373d7cd5a5449ec23a3ed23c1add179a1e0aa361830b19ec2344ff47",
+      "image_width": 768,
+      "image_height": 900,
+      "viewport_width": 768,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-auto-768-settings-open.jpg",
+      "sha256": "a119f755fe00e9cff851abac67aff7a19ec2a38696f8361e5d6c23b7f45c4292",
+      "image_width": 768,
+      "image_height": 900,
+      "viewport_width": 768,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-book-1024.jpg",
+      "sha256": "bf0cd51a9df72e0a0f5211d71d9aed9e1de4320c4c3de7c9b699f708ef12ad01",
+      "image_width": 1024,
+      "image_height": 900,
+      "viewport_width": 1024,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-book-1280.jpg",
+      "sha256": "b34d2f53abfa0ab0d91c4295f77eeda00e21f0846a20b627d020949fd77d8a75",
+      "image_width": 1280,
+      "image_height": 900,
+      "viewport_width": 1280,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-book-1440.jpg",
+      "sha256": "6d65d14d05b6b382b7a27985fa668d43e6bc2e40e0e5adf67ab942647f3e05a6",
+      "image_width": 1440,
+      "image_height": 900,
+      "viewport_width": 1440,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-book-768.jpg",
+      "sha256": "3c65411dae3dc20d84a03dbc521c0e6761067a8daf270d3686a7e8b48a00a745",
+      "image_width": 768,
+      "image_height": 900,
+      "viewport_width": 768,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-focus-1024.jpg",
+      "sha256": "82334cd0b5d7ee0440ff757c2c4f765ff81b6152a1702f66eb97f8c4466021ac",
+      "image_width": 1024,
+      "image_height": 900,
+      "viewport_width": 1024,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-focus-1280.jpg",
+      "sha256": "8b38ce6506853a7f5423dc319126ed1f79e0eec82e88f847719069f9092f7360",
+      "image_width": 1280,
+      "image_height": 900,
+      "viewport_width": 1280,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-focus-1440.jpg",
+      "sha256": "0f3517e8c28fbde99e66427e68367c73f83f4531c8b6e006809221659b210b3d",
+      "image_width": 1440,
+      "image_height": 900,
+      "viewport_width": 1440,
+      "viewport_height": 900
+    },
+    {
+      "file": "ru-light-standard-focus-768.jpg",
+      "sha256": "d663a4d733c06c4bebf525178900bd93d5c8fb6654e3db500fdd5223ffadeb3a",
+      "image_width": 768,
+      "image_height": 900,
+      "viewport_width": 768,
+      "viewport_height": 900
+    }
+  ]
+}

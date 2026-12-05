@@ -1,0 +1,32 @@
+[
+  {
+    "view": "book",
+    "before": {
+      "focusedWord": null,
+      "footerNext": "Вперёд на 20 слов",
+      "hasBook": true,
+      "hasFocus": false,
+      "progress": "0"
+    },
+    "next": {
+      "focusedWord": null,
+      "progress": "29"
+    },
+    "afterPrevious": "0"
+  },
+  {
+    "view": "focus",
+    "before": {
+      "focusedWord": "В",
+      "footerNext": "Вперёд на 20 слов",
+      "hasBook": false,
+      "hasFocus": true,
+      "progress": "0"
+    },
+    "next": {
+      "focusedWord": "двор",
+      "progress": "14"
+    },
+    "afterPrevious": "0"
+  }
+]

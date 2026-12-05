@@ -1,0 +1,46 @@
+[
+  {
+    "containers": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)"
+    ],
+    "overflow": false,
+    "reader": "rgb(18, 21, 28)",
+    "surface": "rgb(18, 21, 28)",
+    "width": 360
+  },
+  {
+    "containers": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)"
+    ],
+    "overflow": false,
+    "reader": "rgb(18, 21, 28)",
+    "surface": "rgb(18, 21, 28)",
+    "width": 390
+  },
+  {
+    "containers": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)"
+    ],
+    "overflow": false,
+    "reader": "rgb(18, 21, 28)",
+    "surface": "rgb(18, 21, 28)",
+    "width": 412
+  },
+  {
+    "containers": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)"
+    ],
+    "overflow": false,
+    "reader": "rgb(18, 21, 28)",
+    "surface": "rgb(18, 21, 28)",
+    "width": 767
+  }
+]

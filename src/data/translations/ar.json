@@ -245,6 +245,7 @@
   "chapter": "الفصل",
   "page": "الصفحة",
   "noExtractableText": "لا يوجد نص قابل للاستخراج. تحتاج الصور الممسوحة ضوئيًا إلى التعرّف البصري على الأحرف (OCR).",
+  "pdfUnicodeWarning": "يحتوي ملف PDF على تعيينات فارغة بين الأشكال والحروف (ToUnicode). قد تكون الكلمات والحركات المستخرجة خاطئة رغم ظهور الصفحات بشكل صحيح. قارن النص بالأصل أو استخدم ملفًا بخريطة نص صحيحة أو ملف TXT الأصلي. لا يخمّن ReadSpeed الحروف المفقودة.",
   "documentError": "تعذّرت قراءة المستند. قد يكون تالفًا أو مشفّرًا أو غير مدعوم.",
   "documentTooLarge": "يتجاوز هذا المستند موارد المتصفح المتاحة حاليًا.",
   "importFormats": "TXT، EPUB، PDF، DOCX، MD، HTML · تعتمد السعة على موارد المتصفح",
@@ -419,5 +420,18 @@
   "fontSample": "أب",
   "focusWordTransition": "الانتقال بين الكلمات",
   "focusTransitionInstant": "فوري (الحالي)",
-  "focusTransitionSmooth": "سلس"
+  "focusTransitionSmooth": "سلس",
+  "libraryFilters": "عوامل التصفية",
+  "readingNow": "القراءة الحالية",
+  "readerPanelCompact": "مختصرة",
+  "readerPanelExpanded": "موسّعة",
+  "readerPanelNavigation": "الأقسام",
+  "readerPanelHide": "إخفاء اللوحة",
+  "readerPanelToggle": "توسيع اللوحة أو طيّها",
+  "readerSaveError": "تعذّر حفظ موضعك. القراءة متوقفة مؤقتًا. أعد المحاولة.",
+  "mobileParagraph": "الفقرة",
+  "mobileContinue": "متابعة",
+  "readerPanelSwipe": "فتح اللوحة بالسحب",
+  "readerPanelSwipeDescription": "السماح بسحب مقبض اللوحة لأعلى لفتح عناصر التحكم أو توسيعها",
+  "readerSettingsResize": "تغيير ارتفاع قائمة إعدادات القراءة"
 }

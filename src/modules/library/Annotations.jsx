@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 import {
   Bookmark,
   MessageSquare,
@@ -61,8 +63,8 @@ export default function Annotations({
       <p className="muted small">{t("annotationsHint")}</p>
       <form className="stack-form" onSubmit={save}>
         {excerpt && !editing && (
-          <blockquote dir="auto" lang={text.language}>
-            {excerpt}
+          <blockquote dir={contentDirection(excerpt)} lang={text.language}>
+            <BidiText text={excerpt} />
           </blockquote>
         )}
         <label className="select-label">
@@ -137,8 +139,11 @@ export default function Annotations({
                   </div>
                 </div>
                 {a.quote && (
-                  <blockquote dir="auto" lang={text.language}>
-                    {a.quote}
+                  <blockquote
+                    dir={contentDirection(a.quote)}
+                    lang={text.language}
+                  >
+                    <BidiText text={a.quote} />
                   </blockquote>
                 )}
                 {a.note && <p dir="auto">{a.note}</p>}

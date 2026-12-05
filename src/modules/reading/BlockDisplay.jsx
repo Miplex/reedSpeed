@@ -2,6 +2,9 @@ import { directionFor, formatNumber } from "../../services/localization";
 import { hasBlockNavigation, swipeDirection } from "../../core/blockNavigation";
 import { textParagraphs } from "../../core/annotations";
 import { arabicProjection, arabicText } from "../../core/arabic";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
+import { sourceRange } from "../../core/domText";
 import React, { useRef, useLayoutEffect, useMemo } from "react";
 import { blockText } from "../../core/blocks";
 export default function BlockDisplay({
@@ -57,10 +60,9 @@ export default function BlockDisplay({
         offset = parts[pi].utfStart,
         projection = arabicProjection(original, language, prefs.arabicHarakat);
       if (local >= offset && local < offset + original.length && p.firstChild) {
-        const range = document.createRange();
-        range.setStart(p.firstChild, projection.toDisplay(local - offset));
-        range.setEnd(
-          p.firstChild,
+        const range = sourceRange(
+          p,
+          projection.toDisplay(local - offset),
           projection.toDisplay(
             Math.min(
               original.length,
@@ -159,10 +161,20 @@ export default function BlockDisplay({
                 return (
                   <p
                     key={i}
+                    dir={contentDirection(
+                      part.body,
+                      language === "ar" ? "rtl" : "ltr",
+                    )}
                     role={heading ? "heading" : undefined}
                     aria-level={heading ? 2 : undefined}
                   >
-                    {arabicText(part.body, language, prefs.arabicHarakat)}
+                    <BidiText
+                      text={arabicText(
+                        part.body,
+                        language,
+                        prefs.arabicHarakat,
+                      )}
+                    />
                   </p>
                 );
               })}

@@ -1,0 +1,392 @@
+{
+  "date": "2026-12-04",
+  "environment": "In-app Chromium; localhost:5194; seeded QA origin; viewport height 900 desktop, 844 mobile",
+  "desktop": [
+    {
+      "state": "ar-dark-1024-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "691433f317db2960d4d3a561b7282f84f8d3f27bce6a52fb52279e2a5222c0c6",
+      "after_sha256": "691433f317db2960d4d3a561b7282f84f8d3f27bce6a52fb52279e2a5222c0c6"
+    },
+    {
+      "state": "ar-dark-1024-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "2720c869d8c0a9aff926d38725d1e5db4b7940a7b419772ae846ad84842d9705",
+      "after_sha256": "2720c869d8c0a9aff926d38725d1e5db4b7940a7b419772ae846ad84842d9705"
+    },
+    {
+      "state": "ar-dark-1024-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "f4375f7fc39fbf2e65cfd0b159ea67714d959e8157c61e5d11339fc47c3cc31e",
+      "after_sha256": "f4375f7fc39fbf2e65cfd0b159ea67714d959e8157c61e5d11339fc47c3cc31e"
+    },
+    {
+      "state": "ar-dark-1024-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "608f41b7b6f5c5a4d572efbc26c8b2d4115e9413b7bd92f8c93d668246f22e9c",
+      "after_sha256": "608f41b7b6f5c5a4d572efbc26c8b2d4115e9413b7bd92f8c93d668246f22e9c"
+    },
+    {
+      "state": "ar-dark-1280-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "e6f9a4b91f76520c618592d59bf3c8cc15725121211e2e498696c7b5fb7e1fb6",
+      "after_sha256": "e6f9a4b91f76520c618592d59bf3c8cc15725121211e2e498696c7b5fb7e1fb6"
+    },
+    {
+      "state": "ar-dark-1280-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "ff60c51d978c03faf8514615541b41d62dc324b4c2ff7045be87ba407aa6848a",
+      "after_sha256": "ff60c51d978c03faf8514615541b41d62dc324b4c2ff7045be87ba407aa6848a"
+    },
+    {
+      "state": "ar-dark-1280-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "3f416d5e162ee570c9c91663608a197943100d922301003e41845c3d2912ef3c",
+      "after_sha256": "3f416d5e162ee570c9c91663608a197943100d922301003e41845c3d2912ef3c"
+    },
+    {
+      "state": "ar-dark-1280-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "47e28f8fe16c3fe69fda4b45ad3e20d0cef464fd02a49cce14a0316430e9686b",
+      "after_sha256": "47e28f8fe16c3fe69fda4b45ad3e20d0cef464fd02a49cce14a0316430e9686b"
+    },
+    {
+      "state": "ar-dark-1440-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "f3ccb58089f0b5c9d4a23b5b1dcb47c1eded9652f7d2c353e90e681dded02f4e",
+      "after_sha256": "f3ccb58089f0b5c9d4a23b5b1dcb47c1eded9652f7d2c353e90e681dded02f4e"
+    },
+    {
+      "state": "ar-dark-1440-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "aa541be4633864d29a4f1dd2041232a1164381faf331a8a5cb72255e227cb295",
+      "after_sha256": "aa541be4633864d29a4f1dd2041232a1164381faf331a8a5cb72255e227cb295"
+    },
+    {
+      "state": "ar-dark-1440-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "23ae84d5ec2df62cb872fdf2eba624c01fc8e2edf7d8504a2eeff76c82bd246a",
+      "after_sha256": "23ae84d5ec2df62cb872fdf2eba624c01fc8e2edf7d8504a2eeff76c82bd246a"
+    },
+    {
+      "state": "ar-dark-1440-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "9ad5d787f8063f559b90df6ed470378d11013921299014caffff7924f645ad6c",
+      "after_sha256": "9ad5d787f8063f559b90df6ed470378d11013921299014caffff7924f645ad6c"
+    },
+    {
+      "state": "ar-dark-768-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "1510a3cc10c599b4305cc85d3dc57a467ff234b7647fe3532339114696e1f102",
+      "after_sha256": "1510a3cc10c599b4305cc85d3dc57a467ff234b7647fe3532339114696e1f102"
+    },
+    {
+      "state": "ar-dark-768-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "71dda3d72fca4fd6bfde653c606d74c6618f5ea014cd2d8b7f125e9fa6003ce7",
+      "after_sha256": "71dda3d72fca4fd6bfde653c606d74c6618f5ea014cd2d8b7f125e9fa6003ce7"
+    },
+    {
+      "state": "ar-dark-768-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "87e024ffe1a2c5900b666f3ed328284f903f4207806b3f6910994b391c1eed2e",
+      "after_sha256": "87e024ffe1a2c5900b666f3ed328284f903f4207806b3f6910994b391c1eed2e"
+    },
+    {
+      "state": "ar-dark-768-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "a1b9ecf3b5e65a06a6e6afe604d93315511e8f184ef33ca255c13f7020b3c494",
+      "after_sha256": "a1b9ecf3b5e65a06a6e6afe604d93315511e8f184ef33ca255c13f7020b3c494"
+    },
+    {
+      "state": "ru-light-1024-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "cbda4a6020f36f6ffb5283c23a59384f3a878b95b59b6de9e47996057dc8214c",
+      "after_sha256": "cbda4a6020f36f6ffb5283c23a59384f3a878b95b59b6de9e47996057dc8214c"
+    },
+    {
+      "state": "ru-light-1024-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "d4baa22056979a1ac8e392ec2e4aa76bde11ede82597339ef8570ea68137000a",
+      "after_sha256": "d4baa22056979a1ac8e392ec2e4aa76bde11ede82597339ef8570ea68137000a"
+    },
+    {
+      "state": "ru-light-1024-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "ef36d9493abd0fe9c0b1dc185f085c507f024eff3a61f08ddb7bbb29cbaa0080",
+      "after_sha256": "ef36d9493abd0fe9c0b1dc185f085c507f024eff3a61f08ddb7bbb29cbaa0080"
+    },
+    {
+      "state": "ru-light-1024-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1009, 887],
+      "after_size": [1009, 887],
+      "geometry_same": true,
+      "before_sha256": "88da88f842508eb746fbde7f6e6a952a05254f807965cd9b3c15f29045c1b302",
+      "after_sha256": "88da88f842508eb746fbde7f6e6a952a05254f807965cd9b3c15f29045c1b302"
+    },
+    {
+      "state": "ru-light-1280-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "5c4c901ec3069ebcb9719c357b22174c4c0046827fc91ec7d773fdc80b3f8ff4",
+      "after_sha256": "5c4c901ec3069ebcb9719c357b22174c4c0046827fc91ec7d773fdc80b3f8ff4"
+    },
+    {
+      "state": "ru-light-1280-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "a5db25af70f1457b99052dccafcd4c01459c8dd0ae0d79ef2c7bf0f37b5830bf",
+      "after_sha256": "a5db25af70f1457b99052dccafcd4c01459c8dd0ae0d79ef2c7bf0f37b5830bf"
+    },
+    {
+      "state": "ru-light-1280-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "671c518a189741c65f6609c783d53ddb9d582b732c74b8065d3a81e4887c5d93",
+      "after_sha256": "671c518a189741c65f6609c783d53ddb9d582b732c74b8065d3a81e4887c5d93"
+    },
+    {
+      "state": "ru-light-1280-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1265, 889],
+      "after_size": [1265, 889],
+      "geometry_same": true,
+      "before_sha256": "8a51d4413f1e89025404db189e12850b910ceb9d063506327d79e5ab36f5c95c",
+      "after_sha256": "8a51d4413f1e89025404db189e12850b910ceb9d063506327d79e5ab36f5c95c"
+    },
+    {
+      "state": "ru-light-1440-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "afd4b9782b5a658da98c538a025a18d2d007ad3adce7a25da669efa2fb12874c",
+      "after_sha256": "afd4b9782b5a658da98c538a025a18d2d007ad3adce7a25da669efa2fb12874c"
+    },
+    {
+      "state": "ru-light-1440-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "edb4e6b9789ee65239bda84a5a3a9a338811a243ab0a7a96095395b315f225ed",
+      "after_sha256": "edb4e6b9789ee65239bda84a5a3a9a338811a243ab0a7a96095395b315f225ed"
+    },
+    {
+      "state": "ru-light-1440-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "6e9d25964a1108626508eb46f355dd9090342790377442ffb4b9fffbe9dbe163",
+      "after_sha256": "6e9d25964a1108626508eb46f355dd9090342790377442ffb4b9fffbe9dbe163"
+    },
+    {
+      "state": "ru-light-1440-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [1425, 891],
+      "after_size": [1425, 891],
+      "geometry_same": true,
+      "before_sha256": "2d35c24b8fbca6eaf2add1705cc08fca6349006d54824571fcad179d5ce4b015",
+      "after_sha256": "2d35c24b8fbca6eaf2add1705cc08fca6349006d54824571fcad179d5ce4b015"
+    },
+    {
+      "state": "ru-light-768-dashboard",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "e03743d926eb7de15db014bae06db30b618d139346186bdfa3f6ac13bc6c4611",
+      "after_sha256": "e03743d926eb7de15db014bae06db30b618d139346186bdfa3f6ac13bc6c4611"
+    },
+    {
+      "state": "ru-light-768-library",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "55fc081a5bd10998bdf8d42d9c20055974d498681616d4c8e4076bf07e65454f",
+      "after_sha256": "55fc081a5bd10998bdf8d42d9c20055974d498681616d4c8e4076bf07e65454f"
+    },
+    {
+      "state": "ru-light-768-settings",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "e3814a053ca64cf3a0de2d2faa791658c05d26aee6274a0a2c8cf6ac1d148bd0",
+      "after_sha256": "e3814a053ca64cf3a0de2d2faa791658c05d26aee6274a0a2c8cf6ac1d148bd0"
+    },
+    {
+      "state": "ru-light-768-statistics",
+      "same_pixels": true,
+      "bbox": null,
+      "size": [753, 882],
+      "after_size": [753, 882],
+      "geometry_same": true,
+      "before_sha256": "ed62573b8fcad2965b8571306c9e66cc93937f2d0ab3a6ab428c6645138c577b",
+      "after_sha256": "ed62573b8fcad2965b8571306c9e66cc93937f2d0ab3a6ab428c6645138c577b"
+    }
+  ],
+  "mobile": {
+    "states": 96,
+    "locales": ["ru", "en", "tr", "ar"],
+    "themes": ["light", "dark"],
+    "widths": [360, 390, 767],
+    "routes": ["dashboard", "library", "statistics", "settings"],
+    "horizontal_overflow_failures": 0,
+    "targets_under_44px": 0,
+    "active_navigation_failures": 0
+  },
+  "reader_paused_resize": [
+    {
+      "appShell": false,
+      "bottomNav": false,
+      "overflow": false,
+      "paused": true,
+      "progress": "12",
+      "stageHeight": 580,
+      "width": 360
+    },
+    {
+      "appShell": false,
+      "bottomNav": false,
+      "overflow": false,
+      "paused": true,
+      "progress": "12",
+      "stageHeight": 580,
+      "width": 767
+    },
+    {
+      "appShell": false,
+      "bottomNav": false,
+      "overflow": false,
+      "paused": true,
+      "progress": "12",
+      "stageHeight": 572,
+      "width": 768
+    },
+    {
+      "appShell": false,
+      "bottomNav": false,
+      "overflow": false,
+      "paused": true,
+      "progress": "12",
+      "stageHeight": 572,
+      "width": 1024
+    },
+    {
+      "appShell": false,
+      "bottomNav": false,
+      "overflow": false,
+      "paused": true,
+      "progress": "12",
+      "stageHeight": 572,
+      "width": 1440
+    },
+    {
+      "appShell": false,
+      "bottomNav": false,
+      "overflow": false,
+      "paused": true,
+      "progress": "12",
+      "stageHeight": 580,
+      "width": 390
+    }
+  ]
+}

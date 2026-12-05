@@ -1,4 +1,6 @@
 import { textMetrics } from "../../core/content";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 import React from "react";
 import Goals from "../goals/Goals";
 import {
@@ -167,8 +169,8 @@ export default function Dashboard({
           {same.length ? (
             <>
               <Badge>{t("language" + same[0].language)}</Badge>
-              <h3 dir="auto" lang={same[0].language}>
-                {same[0].title}
+              <h3 dir={contentDirection(same[0].title)} lang={same[0].language}>
+                <BidiText text={same[0].title} />
               </h3>
               <div className="recent-value">
                 {same[0].wpm}

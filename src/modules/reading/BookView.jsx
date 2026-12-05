@@ -1,6 +1,9 @@
 import { formatNumber } from "../../services/localization";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { arabicProjection } from "../../core/arabic";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
+import { sourceRange } from "../../core/domText";
 import {
   pageAt,
   paginateLines,
@@ -14,7 +17,9 @@ function PageText({ body, words, start, end, language, harakat }) {
   return sourceSlice(body, words, start, end)
     .split(/\n\s*\n/)
     .map((p, i) => (
-      <p key={i}>{arabicProjection(p, language, harakat).text}</p>
+      <p key={i} dir={contentDirection(p, language === "ar" ? "rtl" : "ltr")}>
+        <BidiText text={arabicProjection(p, language, harakat).text} />
+      </p>
     ));
 }
 export default function BookView({
@@ -73,13 +78,9 @@ export default function BookView({
         utfStart = body.indexOf(raw, utfStart);
         const projection = arabicProjection(raw, language, prefs.arabicHarakat);
         while (wi < words.length && words[wi].start < utfStart + raw.length) {
-          const range = document.createRange();
-          range.setStart(
-            p.firstChild,
+          const range = sourceRange(
+            p,
             projection.toDisplay(words[wi].start - utfStart),
-          );
-          range.setEnd(
-            p.firstChild,
             projection.toDisplay(words[wi].end - utfStart),
           );
           const r = range.getBoundingClientRect();

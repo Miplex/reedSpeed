@@ -1,0 +1,40 @@
+{
+  "states": [
+    {
+      "footerHeight": 208,
+      "height": 800,
+      "overflow": false,
+      "progress": "0",
+      "stageHeight": 536,
+      "width": 360
+    },
+    {
+      "footerHeight": 208,
+      "height": 844,
+      "overflow": false,
+      "progress": "0",
+      "stageHeight": 580,
+      "width": 390
+    },
+    {
+      "footerHeight": 208,
+      "height": 915,
+      "overflow": false,
+      "progress": "0",
+      "stageHeight": 651,
+      "width": 412
+    },
+    {
+      "footerHeight": 208,
+      "height": 900,
+      "overflow": false,
+      "progress": "0",
+      "stageHeight": 636,
+      "width": 767
+    }
+  ],
+  "settingsCloseFocus": {
+    "label": null,
+    "tag": "BODY"
+  }
+}

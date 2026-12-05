@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8" /><title>
+  PDF Arabic diagnostics — local QA
+</title>
+<h1>PDF Arabic diagnostics</h1>
+<input type="file" accept="application/pdf" aria-label="PDF for diagnosis" />
+<pre id="result">Choose a local PDF. Nothing is uploaded.</pre>
+<script type="module">
+  import * as pdfjs from "pdfjs-dist";
+  import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+  pdfjs.GlobalWorkerOptions.workerSrc = worker;
+  document.querySelector("input").onchange = async (e) => {
+    const task = pdfjs.getDocument({
+      data: new Uint8Array(await e.target.files[0].arrayBuffer()),
+      isEvalSupported: false,
+      fontExtraProperties: true,
+    });
+    try {
+      const doc = await task.promise;
+      const pages = [];
+      for (let n = 1; n <= Math.min(4, doc.numPages); n++) {
+        const p = await doc.getPage(n),
+          tc = await p.getTextContent({ disableNormalization: true }),
+          ops = await p.getOperatorList();
+        const glyphs = ops.argsArray.flatMap((arg, i) =>
+          ops.fnArray[i] === pdfjs.OPS.showText
+            ? arg[0].filter((g) => typeof g === "object")
+            : [],
+        );
+        pages.push({
+          page: n,
+          text: tc.items
+            .filter((i) => "str" in i)
+            .map((i) => ({ text: i.str, dir: i.dir })),
+          glyphs: glyphs.length,
+          empty: glyphs.filter((g) => !g.unicode).length,
+          examples: glyphs
+            .filter((g) => g.unicode?.length > 2 || !g.unicode)
+            .slice(0, 16),
+        });
+        p.cleanup();
+      }
+      document.querySelector("#result").textContent = JSON.stringify(
+        pages,
+        null,
+        2,
+      );
+    } catch (err) {
+      document.querySelector("#result").textContent = String(err);
+    } finally {
+      await task.destroy();
+    }
+  };
+</script>

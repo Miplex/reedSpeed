@@ -1,6 +1,6 @@
 # Статус разработки
 
-Обновлено: 3 декабря 2026. **Локализация RU/EN/TR/AR: 418 ключей на язык; 288/288 тестов, 23 файла; 18 браузерных регрессий и 4 локализационных сценария проходят; production build успешен.** Предыдущие реализации сохранены, IndexedDB v3 без миграций. Общая релизная готовность остаётся PARTIAL: физические устройства и полная матрица браузеров требуют отдельной проверки. Подробности — в [отчёте локализации](docs/INTERFACE_LOCALIZATION.md).
+Обновлено: 4 декабря 2026. **Arabic Rendering / RTL / BiDi: 308/308 тестов, 24 файла, production build и Prettier проходят.** RU/EN/TR/AR: фактически 422 ключа на язык. IndexedDB v3 без миграций; исходные Unicode-тексты и правила NFC сохранены. Реальный PDF имеет повреждённую ToUnicode-карту; для него добавлено предупреждение, восстановление символов догадками не выполнялось. Общая релизная готовность остаётся PARTIAL: физические устройства и полная матрица браузеров требуют отдельной проверки. Подробности — [Arabic rendering report](docs/ARABIC_RENDERING_FIX.md) и предыдущий [отчёт локализации](docs/INTERFACE_LOCALIZATION.md).
 
 ## Phase 1 — Design Foundation: выполнено
 
@@ -507,7 +507,6 @@ PWA A→waiting B→reload A→закрытие старых клиентов→
 
 **251/251 тестов, 20 файлов**, production build/Prettier проходят. Добавлены три проверки названий/preview/accessibility для локалей и две компонентные регрессии для стабильных узлов контекста и сохранения ID/cursor/elapsed/неактивных настроек. Размерное предупреждение Vite о PDF.js осталось прежним. Физические устройства в этом UI-этапе не проверялись; релизные ограничения Phase 6 сохраняются.
 
-
 ## Book View и Focus / Teleprompter View — 3 декабря 2026
 
 Добавлены отдельные представления в существующий Reading, с общей позицией и настройками, без замены режимов/ReadingEngine. Предыдущий этап завершён с 259/259 тестами и 13 браузерными сценариями. См. [docs/READING_PRESENTATIONS.md](docs/READING_PRESENTATIONS.md).
@@ -528,3 +527,91 @@ PWA A→waiting B→reload A→закрытие старых клиентов→
 - Визуально проверены и исправлены центрирование RTL toast и выравнивание Focus при мобильном resize. ReadingEngine, счётчики, ID A–E и IndexedDB не заменены; новых миграций нет.
 - **288/288 тестов**, **18 браузерных регрессий + 4 сценария локализации**, включая реальные App import/settings/reload и сохранение позиции. Prettier, diff check и production build проходят; Vite предупреждает о размерах PDF/main JS-бандлов.
 - Полный перечень изменений, охват, команды и ограничения: [docs/INTERFACE_LOCALIZATION.md](docs/INTERFACE_LOCALIZATION.md).
+
+## Arabic Text Rendering / RTL / BiDi — 4 декабря 2026
+
+Диагностика выполнена до исправлений: Reading Engine/Book/Focus/Block/Word Tracking/Arabic projection/CSS/PDF.js, затем оригинальные страницы 1–4 предоставленного PDF и фактическое извлечение PDF.js/Poppler. На входе повторно прошли **288/288** тестов.
+
+Установлены и исправлены отдельные проблемы:
+
+- **Сам PDF:** повреждённая ToUnicode CMap: objects 28/32 содержат 46/51 пустых destinations, ActualText на страницах 1–4 отсутствует. PDF.js выдаёт неверные символы/термины до React. Для таких обнаруженных карт показывается warning до сохранения и в карточке; optional metadata сохраняется без миграции. Основное извлечение, порядок `items` и normalization PDF.js не менялись; reverse/OCR/догадки не добавлялись. Предоставленный PDF не считается достоверно восстановленным текстом; нужен исправный экспорт/исходный Unicode.
+- **Fallback word segmentation:** `TextAnalyzer` и `wordRanges` теперь используют общий regex с attached combining marks. Харакаты не делят слово на отдельные буквы в окружении без Intl.Segmenter. Intl/NFC path сохранён.
+- **Mixed BiDi и шрифт:** новый `BidiText` сохраняет точный textContent и изолирует целые runs; направление абзацев определяется первой сильной буквой. Русские/английские абзацы не становятся RTL из-за арабского термина. Локальный Noto Naskh Arabic 400/600/700 применяется к содержимому, Noto Sans Arabic остаётся для UI/fallback; normal letter/word spacing, browser shaping без Presentation Forms. Все font assets и OFL включаются в precache.
+- **DOM offsets:** новый `sourceRange` обходит вложенные text nodes, чтобы bdi не нарушил измерение и raw/display maps. Применён в Reading/BlockDisplay/BookView. Focus подсвечивает целое слово с огласовками. Цитаты, source preview, Quiz, названия/карточки также используют BiDi-isolation.
+
+**308/308 тестов, 24 файла**, production build/Prettier проходят. 20 новых проверок покрывают требуемые классы арабского текста, mixed/table directions, source identity и word count, maps/fallback, A–E, whole-word highlight и явные пустые CMap. 422 ключа на каждый RU/EN/TR/AR словарь; schema IndexedDB v3 не менялась. Алгоритмы движения, progress, SessionManager, ID A–E и сохранение не переписывались; необходимый bugfix fallback отдельно покрыт тестами.
+
+Браузер: реальный PDF — 5 страниц / 1598 извлечённых сегментов с предупреждением (это не подтверждённый count оригинала). Корректный synthetic mixed TXT — 62 слова; Standard/Auto/Guided/RSVP/A–E и Book/Focus, Light/Dark, 360/390/768/1440, горизонтального переполнения нет. Mode/Harakat switches сохранили 18%; reload вернул `يَقْرَأُ` целиком; drag guide 38→59% во время чтения не остановил engine. В Console приложения ошибок не обнаружено.
+
+Production: после завершения precache preview остановлен; reload, Naskh, Harakat toggle и Block E работают offline. Повторный импорт предоставленного PDF offline показывает тот же warning — новый diagnostic chunk и PDF worker доступны из кэша. Скриншоты вручную осмотрены; screenshot snapshots в CI не настраивались. Физические устройства/полная Quranic editorial проверка остаются отдельной приёмкой.
+
+Подробный отчёт, причины по файлам, границы CMap-диагностики и воспроизведение: [docs/ARABIC_RENDERING_FIX.md](docs/ARABIC_RENDERING_FIX.md).
+
+
+## Mobile Web Premium Minimal — Phase 1, 4 декабря 2026
+
+Phase 1 одобрен пользователем после Phase 0 и выполнен. Добавлен только `src/styles/mobile.css` и его import в `src/app/main.jsx`: mobile shell tokens Light/Dark, header/language/theme, page gutters/heading и округлая нижняя навигация. Все новые правила ограничены шириной <768 px и `.app-shell`; existing desktop/tablet styles и standalone Reader не затронуты. Routes, компоненты, алгоритмы, модели, dependencies и schema v3 сохранены.
+
+- Mobile: 96 сочетаний четырёх shell screens × RU/EN/TR/AR × Light/Dark × 360/390/767 px. Root overflow нет; nav destinations/aria-current корректны, header/nav targets ≥44×44 px; keyboard focus виден.
+- Desktop/tablet: 32 пары на 768/1024/1280/1440, RU/Light и AR/Dark. После устранения артефакта захвата при resize итоговые before/after screenshots совпадают пиксель в пиксель, geometry/styles тоже совпадают.
+- Reader smoke: восстановление paused draft и resize через mobile/tablet/desktop сохранили 12%, app navigation в Reader отсутствует. Reader source/engine не менялись.
+- **308/308 тестов, 24 файла**, production build успешен; сохраняется предупреждение о крупных JS chunks. Новых dependencies нет.
+
+Отчёт, screenshot evidence, контраст и ограничения: [docs/MOBILE_PHASE1.md](docs/MOBILE_PHASE1.md). Физические устройства/Safari/Firefox/real keyboard/safe areas и production offline/update этой фазы не проверены. Phase 2 (Library и document dialogs) не начат.
+
+
+## Mobile Web Premium Minimal — Phase 2, 4 декабря 2026
+
+Мобильная Library: поиск/import перед списком, раскрываемые filters с общим состоянием, коллекции, Resume текущего draft, компактные horizontal cards/progress и безопасно расположенная action panel с Close/focus return. TextDetails/import/library confirmations адаптированы как mobile document dialogs со sticky header и доступными actions форм. RU/EN/TR/AR — 424 согласованных ключа. Desktop toolbar/styles, Reader Engine, import pipeline, модели и IndexedDB не переписывались.
+
+- **320/320 тестов, 25 файлов**, включая 12 новых проверок Library/focus/menu; production build успешен. Старое предупреждение о крупных JS chunks сохраняется.
+- До паузы проверены 40 desktop/preview before-after пар без pixel diff. После финальных mobile-only доработок повторены Library/preview на 768/1024/1280/1440 и 2 сохранённых desktop-эталона Phase 1 — без регрессии.
+- Финальная mobile matrix: 16 сочетаний RU/EN/TR/AR, Light/Dark, 360/390; root/dialog overflow отсутствует, меню не перекрывается bottom-nav, Escape/focus и targets ≥44 px проверены.
+- Через UI проверены TXT/MD/HTML/DOCX/EPUB/PDF, отмена/ошибка/язык импорта, формы/вопросы/заметка, избранное, cancel удаления, long title и поиск в 29 700 словах.
+
+Скриншоты, результаты и точные ограничения: [docs/MOBILE_PHASE2.md](docs/MOBILE_PHASE2.md). Real devices/keyboard/notch/Safari/Firefox/offline-update остаются отдельной приёмкой. Статус Phase 3 приведён ниже.
+
+## Mobile Web Premium Minimal — Phase 3, 5 декабря 2026
+
+Реализован мобильный Reader исключительно при ≤767 CSS px: компактный Header с Library, четыре состояния нижней панели Compact/Expanded/Navigation/Hidden, выделенная Play/Pause, доступ к существующим настройкам/Finish/метрикам, внутренний scroll, restore/focus/Escape и отдельная gesture handle. Новые стили изолированы в `src/modules/reading/mobile.css`.
+
+- Безопасная навигация Overview/Library/Statistics/Settings: pause → свежий snapshot → globalize для ChunkedReading → проверка identity → await действующей очереди `saveDraft` → повторная проверка → route. Повторные нажатия, playback/редактирование и горячие клавиши блокируются до записи. Ошибка оставляет Reader paused с Retry, включая Hidden. Library Resume сохраняет прежние ID/position/elapsed/WPM без auto-start.
+- **351/351 тестов, 26 файлов**, включая 31 новый тест panel/playback/navigation/global chunks/Resume/concurrent autosave/failure/retry. Production build успешен; старое предупреждение о chunks >500 kB остаётся.
+- 71 mobile screenshot: RU/EN/TR/AR × Light/Dark, все состояния, 360/390/412/767 px, landscape, A–E и существующие presentations. Root overflow нет, проверенные основные targets ≥44×44 px. Проверены реальный арабский документ/RTL и независимый язык UI.
+- Все 24 Desktop/Tablet baseline кадра сравнены без масок при 768/1024/1280/1440 px: 17 полностью идентичны; семь RU/Light Auto отличаются только JPEG-блоком 8×8 в начале анимированной progress bar (59–63 pixels). Причина — дробный cursor/фаза существующего `width 0.2s` transition при захвате; остальное изображение совпадает. Утверждение 24/24 exact pixel equality не делается. Mobile DOM controls на ≥768 px отсутствуют.
+- Manifest начала Phase 3: 122/130 исходных файлов без изменений, восемь изменённых входят в разрешённый scope. Core/Engine/Timer, storage/readerDocument, shared UI/CSS, зависимости и schema сохранены. Предыдущие изменения рабочего дерева не перезаписывались.
+
+Отчёт, список исправлений, raw comparison, screenshots и ограничения: [PHASE_3_FINAL_REPORT.md](PHASE_3_FINAL_REPORT.md), [docs/phase3-results/desktop-comparison.json](docs/phase3-results/desktop-comparison.json). Real devices/finger/notch/keyboard/Safari/Firefox/offline-update и native Fullscreen остаются проверками целевой среды.
+
+## Mobile Reader — Bottom Panel по визуальному референсу, 5 декабря 2026
+
+Переработана исключительно мобильная панель ≤767 px: плавающий glass-контейнер, readonly номер абзаца и крупный Target WPM, широкая капсула Play/Pause, Restart/Previous/Next/Complete, нижняя стрелка. Expanded сохраняет скорость, метрики, progress и существующие настройки; Hidden и безопасная Navigation сохранены. Light/Dark и RTL адаптированы. Движок, алгоритмы, таймер, callbacks и Desktop ветки не заменены.
+
+Добавлена глобальная сохраняемая настройка «Открывать панель свайпом» (по умолчанию ON). OFF блокирует раскрытие жестом, сохраняя стрелку/нажатия и прокрутку текста; выключение не закрывает уже раскрытую панель. Используются существующие settings, без schema migration.
+
+- **355/355 tests в 26 файлах**, production build успешен; старое предупреждение о крупных chunks остаётся.
+- 42 mobile screenshots RU/EN/TR/AR × Light/Dark × Compact/Expanded/Hidden, включая 360/390/412/767 px. Root overflow нет; проверенные основные targets ≥44×44 px.
+- 8/8 Desktop/Tablet Book/Focus before-after кадров на 768/1024/1280/1440 px полностью совпали без масок.
+- Четыре новых теста: swipe OFF/стрелка, persistence/Resume, speed/Complete, paragraph indicator при seek/rewind. Key parity: 434 ключа в каждом словаре.
+
+Файлы, архитектурные решения, результаты и ограничения физических устройств/системного font scaling: [docs/MOBILE_READER_PANEL_REDESIGN.md](docs/MOBILE_READER_PANEL_REDESIGN.md).
+
+### Дополнение — изменяемый фон и размер меню
+
+Панель/меню/Play используют палитру выбранного фона Reader; добавлены прозрачная подложка, градиент, blur/saturate, тонкая рамка и внутренний блик. Меню настроек изменяет высоту за верхнюю ручку или клавиатурой, 18–85% viewport в границах Reader; высота сохраняется через существующие settings. Всё ограничено ≤767 px, алгоритмы чтения сохранены.
+
+**357/357 tests**, production build успешен. Browser: Сепия/Графит, drag и reload с восстановлением 59%, ширины 360/390/412/767 без overflow. Desktop Book: 4/4 новых пар при 768/1024/1280/1440 совпали пиксельно. Подробности и evidence — в дополнении [docs/MOBILE_READER_PANEL_REDESIGN.md](docs/MOBILE_READER_PANEL_REDESIGN.md).
+
+Мобильная косметическая доработка: меню настроек получило внешние отступы 10 px по бокам и 8 px снизу, скругления со всех сторон и ограничение высоты с учётом зазоров. Подложка Reader вокруг плавающей нижней панели прозрачна; сама панель, её glass-фон и навигация сохранены. Изменён только mobile.css (≤767 px). Проверено в браузере при 390×844: root background rgba(0,0,0,0), меню x=10/right=380, overflow отсутствует. 357/357 tests, production build успешен.
+
+### Пункт 12 — фон вокруг Floating Control Panel
+
+Уточнено устранение подложки: единый canvas Reader продолжает выбранный фон/текстуру документа под пространством вокруг панели, вместо показа отличающегося body background. Внутренние контейнеры управления прозрачны. Собственные glass styles панели и safe-area отступы сохранены; scrim/нижняя прямоугольная заливка не добавлены. Android navigation и native config не менялись. Проверены 360/390/412/767 px с независимым фоном «Ночной»: canvas совпадает с Surface, контейнеры прозрачны, overflow нет. **358/358 tests**, production build успешен. Подробности — в разделе «пункт 12» отчёта docs/MOBILE_READER_PANEL_REDESIGN.md.
+
+## Пункт 13 — единый дизайн диалогов Reader
+
+Мобильные Reader Select используют общий тёмный glass dialog вместо белого системного списка: reading mode, footer mode и дочерние selectors. Родительские Settings/Reader Modal оформлены согласованно; светлые selected indicators, checkbox/radio accent, анимация открытия/закрытия, keyboard navigation, Escape/backdrop и focus restoration. На коротком экране исправлено перекрытие selectors sticky header. Другие экраны и ≥768 px сохраняют native UI.
+
+**364/364 tests**, production build успешен. Проверены 16 browser combinations RU/EN/TR/AR × два диалога × portrait/landscape, overflow отсутствует. Четыре Desktop Book пары на 768/1024/1280/1440 полностью совпали пиксельно. Engine/settings persistence не изменены; новых dependencies нет. Файлы, screenshots и ограничения: [docs/READER_DIALOGS_DESIGN.md](docs/READER_DIALOGS_DESIGN.md).
+
+Цвета Reader dialogs синхронизированы с выбранной палитрой через существующий «Фон чтения»: фон/текст/индикаторы/рамки меняются вместе, glass-эффект сохранён. Browser проверка Бумага/Сепия/Графит; 364/364 tests, production build успешен. Только mobile CSS.

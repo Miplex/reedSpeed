@@ -1,4 +1,10 @@
-import React, { useEffect, useRef, useId } from "react";
+import {
+  ReaderSelectionContext,
+  ReaderSelection,
+} from "../modules/reading/ReaderSelection";
+import React, { useEffect, useRef, useId, useContext, useState } from "react";
+import BidiText from "./BidiText";
+import { contentDirection } from "../core/textDirection";
 import { ArrowRight, BookOpen, X, LoaderCircle } from "lucide-react";
 export function Button({
   children,
@@ -30,6 +36,13 @@ export function Input(props) {
   return <input className="input" {...props} />;
 }
 export function Select({ label, children, ...props }) {
+  const readerSelection = useContext(ReaderSelectionContext);
+  if (readerSelection)
+    return (
+      <ReaderSelection label={label} {...props}>
+        {children}
+      </ReaderSelection>
+    );
   return (
     <label className="select-label">
       {label && <span>{label}</span>}
@@ -70,27 +83,57 @@ export function Tabs({ options, value, onChange, label }) {
     </div>
   );
 }
-export function Modal({ title, onClose, closeLabel, children }) {
+export function Modal({
+  title,
+  onClose,
+  closeLabel,
+  children,
+  className = "",
+}) {
   const ref = useRef();
   const id = useId();
+  const readerDialog = useContext(ReaderSelectionContext);
+  const [readerClosing, setReaderClosing] = useState(false);
+  const closeTimer = useRef(null);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const requestClose = () => {
+    if (!readerDialog) return onClose();
+    if (closeTimer.current) return;
+    setReaderClosing(true);
+    closeTimer.current = setTimeout(onClose, 140);
+  };
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      // React removes the dialog before passive cleanup; native restoration may
+      // then miss its opener. Keep this correction in the mobile document flow.
+      if (
+        className.split(" ").includes("document-dialog") &&
+        window.matchMedia?.("(max-width: 767px)").matches &&
+        opener?.isConnected
+      )
+        opener.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
       aria-labelledby={id}
       ref={ref}
-      className="modal"
-      onCancel={onClose}
+      className={`${className ? `modal ${className}` : "modal"}${readerClosing ? " reader-modal-closing" : ""}`}
+      onCancel={(event) => {
+        if (readerDialog) event.preventDefault();
+        requestClose();
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === ref.current) requestClose();
       }}
     >
       <div className="modal-head">
         <h2 id={id}>{title}</h2>
-        <IconButton label={closeLabel} onClick={onClose}>
+        <IconButton label={closeLabel} onClick={requestClose}>
           <X size={20} />
         </IconButton>
       </div>
@@ -106,9 +149,15 @@ export function ConfirmDialog({
   closeLabel,
   onConfirm,
   onClose,
+  className,
 }) {
   return (
-    <Modal title={title} closeLabel={closeLabel} onClose={onClose}>
+    <Modal
+      title={title}
+      closeLabel={closeLabel}
+      onClose={onClose}
+      className={className}
+    >
       <p>{body}</p>
       <div className="actions">
         <Button variant="secondary" onClick={onClose}>
@@ -121,9 +170,9 @@ export function ConfirmDialog({
     </Modal>
   );
 }
-export function Dropdown({ label, ariaLabel, children }) {
+export function Dropdown({ label, ariaLabel, children, onToggle }) {
   return (
-    <details className="dropdown">
+    <details className="dropdown" onToggle={onToggle}>
       <summary aria-label={ariaLabel}>{label}</summary>
       <div className="dropdown-content">{children}</div>
     </details>
@@ -182,11 +231,14 @@ export function TextCard({
           <span>·</span>
           {t(text.difficulty)}
         </div>
-        <h3 dir={text.language === "ar" ? "rtl" : "auto"} lang={text.language}>
-          {text.title}
+        <h3 dir={contentDirection(text.title)} lang={text.language}>
+          <BidiText text={text.title} />
         </h3>
-        <p dir={text.language === "ar" ? "rtl" : "auto"} lang={text.language}>
-          {(text.excerpt || text.body).slice(0, 115)}…
+        <p
+          dir={contentDirection(text.excerpt || text.body)}
+          lang={text.language}
+        >
+          <BidiText text={(text.excerpt || text.body).slice(0, 115)} />…
         </p>
         <div className="text-meta">
           <span>

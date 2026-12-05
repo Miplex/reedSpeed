@@ -825,7 +825,7 @@
 }
 .block-display[lang="ar"] .block-content {
   font-family: "Noto Sans Arabic", "Geeza Pro", "Tahoma", sans-serif;
-  unicode-bidi: plaintext;
+  unicode-bidi: isolate;
 }
 @media (max-width: 767px) {
   .block-content {

@@ -1,4 +1,6 @@
 import { storage } from "../../services/storage";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 import { textMetrics } from "../../core/content";
 import Annotations from "./Annotations";
 import React, { useState } from "react";
@@ -46,6 +48,7 @@ export default function TextDetails({
   }
   return (
     <Modal
+      className="document-dialog"
       title={t(
         mode === "questions"
           ? "editQuestions"
@@ -100,9 +103,18 @@ export default function TextDetails({
             <Badge>{t(text.difficulty)}</Badge>
             <Badge>{t(text.category)}</Badge>
           </div>
-          <h2 className="preview-title" dir="auto" lang={text.language}>
-            {text.title}
+          <h2
+            className="preview-title"
+            dir={contentDirection(text.title)}
+            lang={text.language}
+          >
+            <BidiText text={text.title} />
           </h2>
+          {text.importInfo?.textLayerWarning && (
+            <p role="alert" className="form-error">
+              {t("pdfUnicodeWarning")}
+            </p>
+          )}
           <p className="muted">
             {textMetrics(text).words} {t("words")} ·{" "}
             {Math.max(1, Math.ceil(textMetrics(text).words / 180))} {t("min")}

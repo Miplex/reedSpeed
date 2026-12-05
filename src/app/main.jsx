@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "@fontsource/noto-sans-arabic/arabic-600.css";
+import "@fontsource/noto-naskh-arabic/arabic-400.css";
+import "@fontsource/noto-naskh-arabic/arabic-600.css";
+import "@fontsource/noto-naskh-arabic/arabic-700.css";
 import "../styles/tokens.css";
 import "../styles/typography.css";
 import "../styles/components.css";
@@ -19,3 +22,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD)
   );
 
 import "../styles/localization.css";
+import "../styles/mobile.css";
+import "../modules/library/mobileLibrary.css";
+
+import "../modules/reading/mobile.css";

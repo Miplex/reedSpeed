@@ -65,6 +65,7 @@ export async function importDocument(
     words = 0,
     processed = 0,
     sectionCount = 0,
+    textLayerWarning = false,
     worker,
     task,
     statistics,
@@ -138,8 +139,12 @@ export async function importDocument(
       const { default: url } =
         await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
       pdfjs.GlobalWorkerOptions.workerSrc = url;
+      const data = new Uint8Array(await file.arrayBuffer());
+      const { incompleteUnicodeMap } = await import("./pdfTextQuality");
+      textLayerWarning = incompleteUnicodeMap(data);
+      checkAbort(signal);
       task = pdfjs.getDocument({
-        data: new Uint8Array(await file.arrayBuffer()),
+        data,
         isEvalSupported: false,
         useSystemFonts: true,
       });
@@ -265,11 +270,15 @@ export async function importDocument(
             size: file.size,
             format,
             sections: sectionCount,
+            ...(textLayerWarning ? { textLayerWarning: true } : {}),
           },
         })
       : {
           ...metadata,
           body: collected.join("").trim(),
+          ...(textLayerWarning
+            ? { importInfo: { textLayerWarning: true } }
+            : {}),
           ...(sections.length ? { sections } : {}),
         };
   } catch (e) {

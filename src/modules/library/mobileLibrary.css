@@ -1,0 +1,341 @@
+/* Only the additional mobile controls are hidden at desktop widths. */
+@media not all and (max-width: 767px) {
+  .library-screen .library-mobile {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .library-screen .library-desktop {
+    display: none;
+  }
+  .library-screen > .page-heading {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 16px;
+    margin-block-end: 20px;
+  }
+  .library-screen .library-import {
+    inline-size: 44px;
+    min-inline-size: 44px;
+    padding: 0;
+    border-radius: 14px;
+    margin-block-start: 2px;
+  }
+  .library-screen .library-import > span {
+    display: none;
+  }
+  .library-mobile {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+  }
+  .mobile-library-search .input {
+    border-radius: 16px;
+    border-color: var(--control-border);
+    min-block-size: 52px;
+    padding-inline-start: 44px;
+  }
+  .mobile-library-search .search-field svg {
+    inset-inline-start: 16px;
+    inset-block-start: 17px;
+  }
+  .mobile-library-collections {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-block: 2px 6px;
+  }
+  .mobile-library-collections .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    padding: 0;
+    gap: 8px;
+    background: none;
+  }
+  .mobile-library-collections .tabs button {
+    padding-inline: 16px;
+    border-radius: 14px;
+    white-space: nowrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .mobile-library-collections .tabs button.selected {
+    background: var(--primary-soft);
+    color: var(--primary-ink);
+    border-color: var(--primary-ink);
+    box-shadow: none;
+  }
+  .mobile-library-collections button:focus-visible {
+    outline-offset: -3px;
+  }
+  .mobile-library-filters {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 18px;
+    min-inline-size: 0;
+  }
+  .mobile-library-filters > summary {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    min-block-size: 56px;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 18px;
+  }
+  .mobile-library-filters > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobile-library-filters > summary::after {
+    content: "+";
+    margin-inline-start: auto;
+    font-size: 22px;
+    color: var(--muted);
+  }
+  .mobile-library-filters[open] > summary::after {
+    content: "−";
+  }
+  .mobile-library-filters summary > svg {
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  .mobile-library-filters summary > span {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .mobile-library-filters summary strong {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .mobile-library-filters summary small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mobile-filter-fields {
+    display: grid;
+    gap: 20px;
+    padding: 8px 16px 20px;
+  }
+  .mobile-filter-fields .actions {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mobile-current-document {
+    display: grid;
+    gap: 8px;
+    inline-size: 100%;
+    text-align: start;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .mobile-current-document > strong {
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .mobile-current-progress {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    color: var(--primary-ink);
+    font-size: 13px;
+  }
+  .library-screen .library-count {
+    margin-block: 20px 12px;
+  }
+  .library-count > svg {
+    display: none;
+  }
+  .library-screen .library-grid {
+    gap: 12px;
+  }
+  .library-screen .text-card {
+    flex-direction: row;
+    border-radius: 20px;
+  }
+  .library-screen .text-art {
+    inline-size: 64px;
+    height: auto;
+    min-block-size: 140px;
+    align-self: stretch;
+  }
+  .library-screen .text-art svg {
+    inline-size: 26px;
+  }
+  .library-screen .text-art > span {
+    inset-inline: 8px;
+    inset-block-start: 16px;
+    text-align: center;
+    font-size: 10px;
+  }
+  .library-screen .text-card-body {
+    padding: 16px;
+    inline-size: auto;
+  }
+  .library-screen .text-card .eyebrow {
+    padding-inline-end: 28px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    line-height: 1.6;
+    gap: 4px;
+  }
+  .library-screen .text-card h3 {
+    font-size: 17px;
+    margin-block: 10px 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .library-screen .text-card p {
+    display: none;
+  }
+  .library-screen .text-meta {
+    padding-block-start: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .library-screen .library-card-state {
+    margin-block-start: 12px;
+  }
+  .library-screen .library-actions {
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+  }
+  .library-screen .library-actions .dropdown-content {
+    position: fixed;
+    inset-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+    inset-block-start: auto;
+    inset-block-end: calc(104px + env(safe-area-inset-bottom));
+    inline-size: auto;
+    max-inline-size: none;
+    min-inline-size: 0;
+    max-block-size: calc(
+      100dvh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    padding: 16px;
+    gap: 8px;
+    border-radius: 20px;
+    overscroll-behavior: contain;
+  }
+  .library-screen .mobile-library-menu-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding: 4px 14px 12px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .library-screen .mobile-library-menu-close {
+    border-block-start: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* Explicit document dialogs only: other flows and Reader chrome stay intact. */
+  .document-dialog {
+    --surface: #ffffff;
+    --background: #f5f5f7;
+    --text: #191a20;
+    --muted: #64656f;
+    --border: #e4e4ea;
+    --control-border: #858894;
+    width: min(560px, calc(100% - 16px));
+    max-width: calc(100% - 16px);
+    max-height: calc(
+      100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    inset-block-start: auto;
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
+    margin-block: 0;
+    margin-inline: auto;
+    padding: 20px;
+    border-radius: 24px;
+    overscroll-behavior: contain;
+    scroll-padding-block: 80px 100px;
+  }
+  :root[data-theme="dark"] .document-dialog {
+    --surface: #1c1e25;
+    --background: #121318;
+    --text: #f3f3f5;
+    --muted: #acadb8;
+    --border: #32343f;
+    --control-border: #747887;
+  }
+  .document-dialog:has(.text-editor),
+  .document-dialog:has(.question-editor) {
+    width: min(560px, calc(100% - 16px));
+  }
+  .document-dialog .modal-head {
+    position: sticky;
+    inset-block-start: -20px;
+    z-index: 2;
+    margin: -20px -20px 20px;
+    padding: 16px 16px 12px 20px;
+    background: var(--surface);
+    border-block-end: 1px solid var(--border);
+    align-items: center;
+    gap: 12px;
+  }
+  .document-dialog .modal-head h2 {
+    min-inline-size: 0;
+    font-size: 19px;
+    line-height: 1.6;
+  }
+  .document-dialog .preview-title {
+    font-size: 24px;
+    margin-block: 20px 12px;
+  }
+  .document-dialog .details-actions {
+    display: grid;
+    gap: 12px;
+  }
+  .document-dialog .settings-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .document-dialog :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .document-dialog .stack-form {
+    gap: 20px;
+  }
+  .document-dialog .actions {
+    gap: 12px;
+    padding-block: 12px;
+  }
+  .document-dialog .stack-form > .actions {
+    position: sticky;
+    inset-block-end: -20px;
+    z-index: 1;
+    background: var(--surface);
+    border-block-start: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .document-dialog .button,
+  .document-dialog summary {
+    min-block-size: 44px;
+  }
+  .document-dialog .original-source {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

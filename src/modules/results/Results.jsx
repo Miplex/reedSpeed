@@ -1,4 +1,6 @@
 import { previousSession } from "../../core/history";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 import React from "react";
 import { Check, Gauge, BookOpen, Target, ArrowRight } from "lucide-react";
 import { Button, Card, Badge } from "../../components/ui";
@@ -22,8 +24,8 @@ export default function Results({
       <Badge>{t("language" + result.language)}</Badge>
       <h1>{t("resultTitle")}</h1>
       <p>{t("resultSub")}</p>
-      <h3 dir="auto" lang={result.language}>
-        {result.title}
+      <h3 dir={contentDirection(result.title)} lang={result.language}>
+        <BidiText text={result.title} />
       </h3>
       <div className="metrics-grid">
         <Metric

@@ -86,7 +86,7 @@ small,
 .reading-text[lang="ar"] {
   font-family: "Noto Sans Arabic", "Geeza Pro", "Tahoma", sans-serif;
   line-height: 2.1;
-  unicode-bidi: plaintext;
+  unicode-bidi: isolate;
 }
 .reading-text p {
   line-height: inherit;
@@ -107,6 +107,13 @@ small,
 }
 html {
   scroll-padding-block: 88px 112px;
+}
+.arabic-script {
+  font-family:
+    "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", "Tahoma", serif;
+  letter-spacing: normal;
+  word-spacing: normal;
+  line-height: inherit;
 }
 button,
 a,

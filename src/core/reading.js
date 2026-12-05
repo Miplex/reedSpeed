@@ -1,3 +1,4 @@
+import { fallbackWords } from "./unicodeWords";
 export const algorithmVersion = "unicode-segmenter-v1";
 export class TextAnalyzer {
   static analyze(text = "", language = "en", fallback = false) {
@@ -9,8 +10,7 @@ export class TextAnalyzer {
               normalized,
             ),
           ].filter((s) => s.isWordLike).length
-        : (normalized.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) || [])
-            .length;
+        : fallbackWords(normalized).length;
     return { words, characters: [...normalized].length };
   }
 }

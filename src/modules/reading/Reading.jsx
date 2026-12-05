@@ -1,3 +1,4 @@
+import { ReaderSelectionContext } from "./ReaderSelection";
 import { formatNumber } from "../../services/localization";
 import {
   resolveSurface,
@@ -16,6 +17,9 @@ import BookView from "./BookView";
 import FocusView from "./FocusView";
 import { readingProgress } from "../../core/progress";
 import { arabicProjection } from "../../core/arabic";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
+import { sourceRange } from "../../core/domText";
 import BlockControls from "./BlockControls";
 import BlockDisplay from "./BlockDisplay";
 import {
@@ -38,9 +42,17 @@ import React, {
 } from "react";
 import {
   ArrowLeft,
+  BookOpen,
+  LayoutDashboard,
+  BarChart3,
+  Menu,
+  ChevronUp,
+  ChevronDown,
+  EyeOff,
   Pause,
   Play,
   Check,
+  CircleCheck,
   Settings2,
   RotateCcw,
   SkipBack,
@@ -84,6 +96,7 @@ export default function Reading({
   onSave,
   onFinish,
   onBack,
+  onNavigateSection,
   isDark = false,
   autoStart = false,
   onLaunched,
@@ -101,6 +114,44 @@ export default function Reading({
   onSeekOffset,
   onLoadWhole,
 }) {
+  const [isMobile, setIsMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !!window.matchMedia?.("(max-width: 767px)").matches,
+  );
+  const [mobilePanel, setMobilePanel] = useState("compact");
+  const [settingsHeight, setSettingsHeight] = useState(() =>
+    Math.max(
+      18,
+      Math.min(85, Number(settings.readerSettingsHeightPercent) || 32),
+    ),
+  );
+  const settingsDrag = useRef(null);
+  const settingsHeightRef = useRef(settingsHeight);
+  function resizeSettings(value, commit = false) {
+    const height = Math.max(18, Math.min(85, value));
+    settingsHeightRef.current = height;
+    setSettingsHeight(height);
+    if (commit) updateGlobalSettings({ readerSettingsHeightPercent: height });
+  }
+
+  const [navigationBusy, setNavigationBusy] = useState(false);
+  const [navigationError, setNavigationError] = useState(null);
+  const navigationFlight = useRef(false),
+    mobileAlive = useRef(true);
+  const restoreMobileFocus = useRef(false);
+  const mobileOpener = useRef(null),
+    panelGesture = useRef(null);
+  useEffect(() => {
+    mobileAlive.current = true;
+    const query = window.matchMedia?.("(max-width: 767px)");
+    const changed = () => setIsMobile(!!query?.matches);
+    query?.addEventListener?.("change", changed);
+    return () => {
+      mobileAlive.current = false;
+      query?.removeEventListener?.("change", changed);
+    };
+  }, []);
   const [documentPrefs, setDocumentPrefs] = useState(() => {
     const saved = pickReadingPreferences(draft.readingPreferences || {});
     if (
@@ -501,9 +552,11 @@ export default function Reading({
           words[wi].start < utfStart + paragraphs[pi].body.length
         ) {
           const w = words[wi];
-          const range = document.createRange();
-          range.setStart(node, presentation[pi].toDisplay(w.start - utfStart));
-          range.setEnd(node, presentation[pi].toDisplay(w.end - utfStart));
+          const range = sourceRange(
+            p,
+            presentation[pi].toDisplay(w.start - utfStart),
+            presentation[pi].toDisplay(w.end - utfStart),
+          );
           const rect = [...range.getClientRects()].at(-1);
           if (rect)
             layouts.push({
@@ -685,6 +738,11 @@ export default function Reading({
         setPanel(false);
         return;
       }
+      // A disabled navigation button can transfer focus to body while saving.
+      if (isMobile && navigationFlight.current) {
+        e.preventDefault();
+        return;
+      }
       if (
         e.target.closest(
           'input,select,textarea,[contenteditable="true"],dialog',
@@ -782,6 +840,104 @@ export default function Reading({
       setError("error");
     }
   }
+  const mobileState =
+    mobilePanel === "hidden" ||
+    (chromeHidden && !panel && mobilePanel === "compact")
+      ? "hidden"
+      : mobilePanel === "navigation"
+        ? "navigation"
+        : panel
+          ? "expanded"
+          : "compact";
+  function showMobilePanel(next, opener) {
+    if (opener) mobileOpener.current = opener;
+    setMobilePanel(next);
+    setPanel(next === "expanded");
+    setChromeHidden(false);
+  }
+  function closeMobilePanel() {
+    showMobilePanel("compact");
+    const opener = mobileOpener.current;
+    if (opener?.isConnected && !opener.closest("[hidden]"))
+      opener.focus({ preventScroll: true });
+    else
+      root.current
+        ?.querySelector(".reader-mobile-play")
+        ?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (isMobile && mobileState === "hidden")
+      root.current
+        ?.querySelector(".reader-mobile-restore")
+        ?.focus({ preventScroll: true });
+    if (isMobile && mobileState === "compact" && restoreMobileFocus.current) {
+      restoreMobileFocus.current = false;
+      root.current
+        ?.querySelector(".reader-mobile-play")
+        ?.focus({ preventScroll: true });
+    }
+  }, [isMobile, mobileState]);
+  async function navigateMobile(section) {
+    if (
+      !isMobile ||
+      !window.matchMedia?.("(max-width: 767px)").matches ||
+      navigationFlight.current
+    )
+      return;
+    navigationFlight.current = true;
+    pause();
+    const value = snapshot();
+    setNavigationBusy(true);
+    setNavigationError(null);
+    try {
+      const saved = await onNavigateSection?.(section, value);
+      if (saved !== true && mobileAlive.current) setNavigationError(section);
+    } catch {
+      if (mobileAlive.current) setNavigationError(section);
+    } finally {
+      navigationFlight.current = false;
+      if (mobileAlive.current) setNavigationBusy(false);
+    }
+  }
+  function mobilePanelKey(event) {
+    if (
+      isMobile &&
+      navigationBusy &&
+      [
+        " ",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "f",
+        "F",
+      ].includes(event.key)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (
+      isMobile &&
+      event.key === "Escape" &&
+      !document.fullscreenElement &&
+      !event.target.closest("dialog") &&
+      (panel || mobileState === "navigation")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMobilePanel();
+    }
+  }
+  const panelSwipeEnabled = settings.readerPanelSwipe !== false;
+  const paragraphIndex = Math.max(
+    0,
+    paragraphs.findLastIndex(
+      (p) =>
+        p.utfStart <= (words[Math.min(read, words.length - 1)]?.start || 0),
+    ),
+  );
   const touchStart = useRef(null);
   const range = (key, min, max, step) => (
     <label className="prompter-range">
@@ -818,725 +974,1116 @@ export default function Reading({
     basePoint,
   };
   return (
-    <div
-      ref={root}
-      className={`reading-mode prompter ${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
-      onPointerMove={(e) => {
-        if (
-          e.pointerType !== "touch" &&
-          !drag.current &&
-          !guideDragging.current
-        )
-          wakeChrome();
-      }}
-      onTouchStart={() => {
-        if (!guideDragging.current) wakeChrome();
-      }}
-      style={{
-        "--footer-height": `${footerHeight(prefs.footerHeight, viewportHeight, effectiveFooter)}px`,
-        "--footer-opacity": prefs.footerOpacity,
-      }}
+    <ReaderSelectionContext.Provider
+      value={isMobile ? { closeLabel: t("close") } : null}
     >
-      <header className="prompter-header">
-        <Button
-          variant="text"
-          aria-label={t("back")}
-          onClick={() => {
-            pause();
-            onBack(snapshot());
-          }}
-        >
-          <ArrowLeft className="directional-icon" size={18} />
-          <span>{t("back")}</span>
-        </Button>
-        <span className="prompter-brand">
-          readspeed<span>.</span>
-        </span>
-        <div className="actions">
-          <IconButton
-            label={t("theme")}
-            onClick={() => updateSettings({ theme: isDark ? "light" : "dark" })}
-          >
-            {isDark ? <Sun size={19} /> : <Moon size={19} />}
-          </IconButton>
-          <IconButton
-            label={t(fullscreen ? "exitFullscreen" : "fullscreen")}
-            onClick={toggleFullscreen}
-          >
-            {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
-          </IconButton>
-          <IconButton
-            label={t("readingTools")}
-            aria-expanded={panel}
-            onClick={() => setPanel(!panel)}
-          >
-            <Settings2 size={19} />
-          </IconButton>
-        </div>
-      </header>
-      <div className="prompter-workspace">
-        <aside
-          className="prompter-settings"
-          aria-label={t("readingStyle")}
-          hidden={!panel}
-        >
-          <div className="section-heading">
-            <h2>{t("readingStyle")}</h2>
-            <IconButton label={t("close")} onClick={() => setPanel(false)}>
-              <X size={18} />
+      <div
+        ref={root}
+        className={`reading-mode prompter ${isMobile ? `reader-mobile reader-panel-${mobileState} ` : ""}${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
+        aria-busy={isMobile ? navigationBusy : undefined}
+        onKeyDownCapture={isMobile ? mobilePanelKey : undefined}
+        onPointerMove={(e) => {
+          if (
+            e.pointerType !== "touch" &&
+            !drag.current &&
+            !guideDragging.current
+          )
+            wakeChrome();
+        }}
+        onTouchStart={() => {
+          if (!guideDragging.current) wakeChrome();
+        }}
+        style={{
+          ...(isMobile
+            ? {
+                "--mobile-reader-background":
+                  surfaceStyle(surfacePrefs)["--reading-surface-background"],
+                "--mobile-reader-texture":
+                  surfaceStyle(surfacePrefs)["--reading-surface-texture"],
+              }
+            : {}),
+          "--footer-height": `${footerHeight(prefs.footerHeight, viewportHeight, effectiveFooter)}px`,
+          "--footer-opacity": prefs.footerOpacity,
+        }}
+      >
+        <header className="prompter-header">
+          {isMobile ? (
+            <IconButton
+              label={t("library")}
+              disabled={navigationBusy}
+              onClick={() => navigateMobile("library")}
+            >
+              <BookOpen size={21} />
+            </IconButton>
+          ) : (
+            <Button
+              variant="text"
+              aria-label={t("back")}
+              onClick={() => {
+                pause();
+                onBack(snapshot());
+              }}
+            >
+              <ArrowLeft className="directional-icon" size={18} />
+              <span>{t("back")}</span>
+            </Button>
+          )}
+          <span className="prompter-brand">
+            readspeed<span>.</span>
+          </span>
+          <div className="actions">
+            <IconButton
+              label={t("theme")}
+              disabled={isMobile && navigationBusy ? true : undefined}
+              onClick={() =>
+                updateSettings({ theme: isDark ? "light" : "dark" })
+              }
+            >
+              {isDark ? <Sun size={19} /> : <Moon size={19} />}
+            </IconButton>
+            <IconButton
+              label={t(fullscreen ? "exitFullscreen" : "fullscreen")}
+              disabled={isMobile && navigationBusy ? true : undefined}
+              onClick={toggleFullscreen}
+            >
+              {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
+            </IconButton>
+            <IconButton
+              label={t("readingTools")}
+              disabled={isMobile && navigationBusy ? true : undefined}
+              aria-expanded={panel}
+              aria-controls={isMobile ? "mobile-reader-tools" : undefined}
+              onClick={
+                isMobile
+                  ? (event) =>
+                      panel
+                        ? closeMobilePanel()
+                        : showMobilePanel("expanded", event.currentTarget)
+                  : () => setPanel(!panel)
+              }
+            >
+              <Settings2 size={19} />
             </IconButton>
           </div>
-          <p className="small" lang={text.language} dir="auto">
-            {text.title}
-          </p>
-          {text.sections?.length > 0 && (
-            <Select
-              label={t(text.sourceFormat === "epub" ? "chapter" : "page")}
-              value={
-                [...text.sections]
-                  .reverse()
-                  .find(
-                    (s) =>
-                      s.start <=
-                      (words[Math.min(read, words.length - 1)]?.offset || 0) +
-                        basePoint,
-                  )?.start ?? 0
-              }
-              onChange={(e) =>
-                onSeekOffset
-                  ? jumpOffset(Number(e.target.value))
-                  : seek(
-                      Math.max(
-                        0,
-                        words.findIndex(
-                          (w) => w.offset >= Number(e.target.value),
-                        ),
-                      ),
-                    )
-              }
+        </header>
+        {isMobile && navigationError && (
+          <div className="reader-navigation-error" role="alert">
+            <span>{t("readerSaveError")}</span>
+            <Button
+              variant="secondary"
+              disabled={navigationBusy}
+              onClick={() => navigateMobile(navigationError)}
             >
-              {text.sections.map((s) => (
-                <option key={s.start} value={s.start}>
-                  {s.page !== undefined ? formatNumber(s.page, t) : s.title}
-                </option>
-              ))}
-            </Select>
-          )}
-          {text.language === "ar" && (
-            <Select
-              label={t("arabicDisplay")}
-              value={prefs.arabicHarakat}
-              onChange={(e) =>
-                updateSettings({ arabicHarakat: e.target.value })
-              }
-            >
-              <option value="with">{t("withHarakat")}</option>
-              <option value="without">{t("withoutHarakat")}</option>
-            </Select>
-          )}
-          <Select
-            label={t("readingMode")}
-            value={prefs.readingMode}
-            onChange={(e) => updateSettings({ readingMode: e.target.value })}
+              {t("retry")}
+            </Button>
+          </div>
+        )}
+        <div
+          className="prompter-workspace"
+          inert={isMobile && navigationBusy ? true : undefined}
+        >
+          <aside
+            className="prompter-settings"
+            style={
+              isMobile
+                ? { "--mobile-settings-height": `${settingsHeight}dvh` }
+                : undefined
+            }
+            id={isMobile ? "mobile-reader-tools" : undefined}
+            aria-label={t("readingStyle")}
+            hidden={!panel}
           >
-            <option value="auto">{t("autoScroll")}</option>
-            <option value="standard">{t("standardReading")}</option>
-            <option value="guided">{t("guidedTeleprompter")}</option>
-            <option value="rsvp">{t("rsvp")}</option>
-            <option value="block">{t("blockReading")}</option>
-          </Select>
-          <PresentationControls
-            prefs={prefs}
-            updateSettings={updateSettings}
-            t={t}
-          />
-          {prefs.readingMode === "block" && (
-            <BlockControls
+            {isMobile && (
+              <div
+                className="reader-settings-resizer"
+                role="separator"
+                tabIndex={0}
+                aria-label={t("readerSettingsResize")}
+                aria-orientation="horizontal"
+                aria-valuemin={18}
+                aria-valuemax={85}
+                aria-valuenow={Math.round(settingsHeight)}
+                onKeyDown={(e) => {
+                  if (["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    resizeSettings(
+                      e.key === "Home"
+                        ? 18
+                        : e.key === "End"
+                          ? 85
+                          : settingsHeightRef.current +
+                            (e.key === "ArrowUp" ? 5 : -5),
+                      true,
+                    );
+                  }
+                }}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  settingsDrag.current = {
+                    y: e.clientY,
+                    height: settingsHeightRef.current,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  if (settingsDrag.current) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    resizeSettings(
+                      settingsDrag.current.height +
+                        ((settingsDrag.current.y - e.clientY) /
+                          window.innerHeight) *
+                          100,
+                    );
+                  }
+                }}
+                onPointerUp={() => {
+                  if (settingsDrag.current) {
+                    settingsDrag.current = null;
+                    resizeSettings(settingsHeightRef.current, true);
+                  }
+                }}
+                onPointerCancel={() => {
+                  if (settingsDrag.current) {
+                    resizeSettings(settingsDrag.current.height);
+                    settingsDrag.current = null;
+                  }
+                }}
+              >
+                <span />
+              </div>
+            )}
+            <div className="section-heading">
+              <h2>{t("readingStyle")}</h2>
+              <IconButton
+                label={t("close")}
+                onClick={isMobile ? closeMobilePanel : () => setPanel(false)}
+              >
+                <X size={18} />
+              </IconButton>
+            </div>
+            <p className="small" lang={text.language} dir="auto">
+              {text.title}
+            </p>
+            {text.sections?.length > 0 && (
+              <Select
+                label={t(text.sourceFormat === "epub" ? "chapter" : "page")}
+                value={
+                  [...text.sections]
+                    .reverse()
+                    .find(
+                      (s) =>
+                        s.start <=
+                        (words[Math.min(read, words.length - 1)]?.offset || 0) +
+                          basePoint,
+                    )?.start ?? 0
+                }
+                onChange={(e) =>
+                  onSeekOffset
+                    ? jumpOffset(Number(e.target.value))
+                    : seek(
+                        Math.max(
+                          0,
+                          words.findIndex(
+                            (w) => w.offset >= Number(e.target.value),
+                          ),
+                        ),
+                      )
+                }
+              >
+                {text.sections.map((s) => (
+                  <option key={s.start} value={s.start}>
+                    {s.page !== undefined ? formatNumber(s.page, t) : s.title}
+                  </option>
+                ))}
+              </Select>
+            )}
+            {text.language === "ar" && (
+              <Select
+                label={t("arabicDisplay")}
+                value={prefs.arabicHarakat}
+                onChange={(e) =>
+                  updateSettings({ arabicHarakat: e.target.value })
+                }
+              >
+                <option value="with">{t("withHarakat")}</option>
+                <option value="without">{t("withoutHarakat")}</option>
+              </Select>
+            )}
+            <Select
+              label={t("readingMode")}
+              value={prefs.readingMode}
+              onChange={(e) => updateSettings({ readingMode: e.target.value })}
+            >
+              <option value="auto">{t("autoScroll")}</option>
+              <option value="standard">{t("standardReading")}</option>
+              <option value="guided">{t("guidedTeleprompter")}</option>
+              <option value="rsvp">{t("rsvp")}</option>
+              <option value="block">{t("blockReading")}</option>
+            </Select>
+            <PresentationControls
               prefs={prefs}
               updateSettings={updateSettings}
               t={t}
             />
-          )}
-          <Select
-            label={t("footerMode")}
-            value={prefs.footerMode}
-            onChange={(e) => changeFooterMode(e.target.value)}
-          >
-            {footerModes.map((m) => (
-              <option key={m} value={m}>
-                {t("footer" + m)}
-              </option>
-            ))}
-          </Select>
-          {!discrete && (
-            <fieldset className="guide-settings">
-              <legend>{t("readingGuide")}</legend>
-              <label className="prompter-check">
-                <input
-                  type="checkbox"
-                  checked={prefs.guideVisible}
-                  onChange={(e) =>
-                    updateSettings({ guideVisible: e.target.checked })
-                  }
-                />
-                {t("guideVisible")}
-              </label>
-              <label className="prompter-check">
-                <input
-                  type="checkbox"
-                  checked={prefs.guideDraggable}
-                  onChange={(e) =>
-                    updateSettings({ guideDraggable: e.target.checked })
-                  }
-                />
-                {t("guideDraggable")}
-              </label>
-              {range("guidePosition", 0, 100, 1)}
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  previewGuide(50);
-                  updateSettings({ guidePosition: 50 });
-                }}
-              >
-                {t("guideReset")}
-              </Button>
-              {range("guideOpacity", 0.1, 1, 0.05)}
-              {range("guideThickness", 1, 6, 1)}
-              {!(
-                prefs.readingMode === "block" && prefs.blockVariant === "D"
-              ) && (
-                <>
-                  <Select
-                    label={t("textDisplay")}
-                    value={prefs.textDisplay}
-                    onChange={(e) =>
-                      updateSettings({ textDisplay: e.target.value })
-                    }
-                  >
-                    <option value="normal">{t("showAllText")}</option>
-                    <option value="maskBelow">{t("hideTextBelowGuide")}</option>
-                  </Select>
-                  {prefs.textDisplay === "maskBelow" && (
-                    <>
-                      <Select
-                        label={t("maskStyle")}
-                        value={prefs.maskStyle}
-                        onChange={(e) =>
-                          updateSettings({ maskStyle: e.target.value })
-                        }
-                      >
-                        <option value="hard">{t("hardMask")}</option>
-                        <option value="gradient">{t("gradientMask")}</option>
-                      </Select>
-                      {prefs.maskStyle === "gradient" &&
-                        range("maskTransitionHeight", 0, 200, 1)}
-                      {range("maskOpacity", 0, 1, 0.05)}
-                      <p className="small">{t("maskOpacityHint")}</p>
-                    </>
-                  )}
-                </>
-              )}
-            </fieldset>
-          )}
-          {range("footerOpacity", 0.35, 1, 0.05)}
-          <label className="prompter-check">
-            <input
-              type="checkbox"
-              checked={prefs.footerAutoHide}
-              onChange={(e) =>
-                updateSettings({ footerAutoHide: e.target.checked })
-              }
-            />
-            {t("footerAutoHide")}
-          </label>
-          <label className="prompter-check">
-            <input
-              type="checkbox"
-              checked={prefs.fullscreenHideHeader}
-              onChange={(e) =>
-                updateSettings({ fullscreenHideHeader: e.target.checked })
-              }
-            />
-            {t("fullscreenHideHeader")}
-          </label>
-          {range("fontSize", 16, 64, 1)}
-          {range("lineHeight", 1.2, 2.5, 0.1)}
-          {range("textWidth", 320, 1000, 20)}
-          {(!discrete ||
-            (prefs.readingMode === "block" && prefs.blockVariant !== "E")) &&
-            range("paragraphSpacing", 0.5, 3, 0.25)}
-          {range("punctuationDelay", 0, 2, 0.1)}
-          {(!discrete ||
-            (prefs.readingMode === "block" && prefs.blockVariant !== "E")) && (
-            <>
-              <Select
-                label={t("textAlign")}
-                value={prefs.textAlign}
-                onChange={(e) => updateSettings({ textAlign: e.target.value })}
-              >
-                {["start", "center", "justify"].map((k) => (
-                  <option key={k} value={k}>
-                    {t(k === "start" ? "alignStart" : k)}
-                  </option>
-                ))}
-              </Select>
-            </>
-          )}
-          <label className="prompter-check">
-            <input
-              type="checkbox"
-              checked={prefs.mirror}
-              onChange={(e) => updateSettings({ mirror: e.target.checked })}
-            />
-            {t("mirror")}
-          </label>
-          <Appearance settings={prefs} updateSettings={updateSettings} t={t} />
-          <ReadingSurfaceControls
-            settings={surfacePrefs}
-            documentOverride={documentPrefs.surfaceOverride === true}
-            onOverrideChange={(surfaceOverride) =>
-              updateSettings({
-                surfaceOverride,
-                ...(surfaceOverride ? pickSurface(surfacePrefs) : {}),
-              })
-            }
-            updateSettings={(patch) =>
-              updateSettings({ ...patch, surfaceOverride: true })
-            }
-            onSaveDefault={() =>
-              updateGlobalSettings(pickSurface(surfacePrefs))
-            }
-            t={t}
-          />
-          <div className="prompter-note-actions">
-            <Button variant="secondary" onClick={openNotes}>
-              {t("savedPassages")} (
-              {annotations.filter((a) => a.textId === text.id).length})
-            </Button>
-            <Button variant="text" onClick={bookmark}>
-              {t("bookmarkHere")}
-            </Button>
-            <Button variant="text" disabled={!selection} onClick={openNotes}>
-              {t("saveSelection")}
-            </Button>
-          </div>
-          <p className="small">{t("keyboardHelp")}</p>
-        </aside>
-        <main
-          className="prompter-stage independent-reading-surface"
-          style={surfaceStyle(surfacePrefs)}
-          aria-label={t("readingArea")}
-        >
-          <div className="prompter-caption">
-            <span lang={text.language} dir="auto">
-              {text.title}
-            </span>
-            <span>
-              {text.sourceFormat === "pdf" && text.sections?.length
-                ? `${t("page")} ${[...text.sections].reverse().find((s) => s.start <= (words[Math.min(read, words.length - 1)]?.offset || 0) + basePoint)?.page || 1} · `
-                : ""}
-              {paused
-                ? t("paused")
-                : t(
-                    prefs.readingMode === "block"
-                      ? "blockReading"
-                      : prefs.readingMode === "rsvp"
-                        ? "rsvp"
-                        : prefs.readingMode === "guided"
-                          ? "guidedTeleprompter"
-                          : prefs.readingMode === "auto"
-                            ? "autoScroll"
-                            : "standardReading",
-                  )}
-            </span>
-          </div>
-          <div
-            className={`prompter-reading-surface ${blockNavigation ? "has-block-navigation" : ""}`}
-            aria-busy={!ready}
-          >
-            {!ready && (
-              <div className="reading-loading" role="status">
-                {t("loading")}
-              </div>
+            {prefs.readingMode === "block" && (
+              <BlockControls
+                prefs={prefs}
+                updateSettings={updateSettings}
+                t={t}
+              />
             )}
-            <ReadingGuide
-              position={prefs.guidePosition}
-              visible={view === "continuous" && !discrete && prefs.guideVisible}
-              draggable={prefs.guideDraggable}
-              opacity={prefs.guideOpacity}
-              thickness={prefs.guideThickness}
-              onPreview={previewGuide}
-              onCommit={(value) => updateSettings({ guidePosition: value })}
-              onDragActivity={guideActivity}
+            {isMobile && (
+              <label className="prompter-check reader-swipe-setting">
+                <input
+                  type="checkbox"
+                  checked={panelSwipeEnabled}
+                  onChange={(e) =>
+                    updateGlobalSettings({ readerPanelSwipe: e.target.checked })
+                  }
+                />
+                <span>
+                  {t("readerPanelSwipe")}
+                  <small>{t("readerPanelSwipeDescription")}</small>
+                </span>
+              </label>
+            )}
+            <Select
+              label={t("footerMode")}
+              value={
+                isMobile
+                  ? mobileState === "expanded"
+                    ? "expanded"
+                    : "compact"
+                  : prefs.footerMode
+              }
+              onChange={
+                isMobile
+                  ? (e) => showMobilePanel(e.target.value)
+                  : (e) => changeFooterMode(e.target.value)
+              }
+            >
+              {footerModes.map((m) => (
+                <option key={m} value={m}>
+                  {t("footer" + m)}
+                </option>
+              ))}
+            </Select>
+            {!discrete && (
+              <fieldset className="guide-settings">
+                <legend>{t("readingGuide")}</legend>
+                <label className="prompter-check">
+                  <input
+                    type="checkbox"
+                    checked={prefs.guideVisible}
+                    onChange={(e) =>
+                      updateSettings({ guideVisible: e.target.checked })
+                    }
+                  />
+                  {t("guideVisible")}
+                </label>
+                <label className="prompter-check">
+                  <input
+                    type="checkbox"
+                    checked={prefs.guideDraggable}
+                    onChange={(e) =>
+                      updateSettings({ guideDraggable: e.target.checked })
+                    }
+                  />
+                  {t("guideDraggable")}
+                </label>
+                {range("guidePosition", 0, 100, 1)}
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    previewGuide(50);
+                    updateSettings({ guidePosition: 50 });
+                  }}
+                >
+                  {t("guideReset")}
+                </Button>
+                {range("guideOpacity", 0.1, 1, 0.05)}
+                {range("guideThickness", 1, 6, 1)}
+                {!(
+                  prefs.readingMode === "block" && prefs.blockVariant === "D"
+                ) && (
+                  <>
+                    <Select
+                      label={t("textDisplay")}
+                      value={prefs.textDisplay}
+                      onChange={(e) =>
+                        updateSettings({ textDisplay: e.target.value })
+                      }
+                    >
+                      <option value="normal">{t("showAllText")}</option>
+                      <option value="maskBelow">
+                        {t("hideTextBelowGuide")}
+                      </option>
+                    </Select>
+                    {prefs.textDisplay === "maskBelow" && (
+                      <>
+                        <Select
+                          label={t("maskStyle")}
+                          value={prefs.maskStyle}
+                          onChange={(e) =>
+                            updateSettings({ maskStyle: e.target.value })
+                          }
+                        >
+                          <option value="hard">{t("hardMask")}</option>
+                          <option value="gradient">{t("gradientMask")}</option>
+                        </Select>
+                        {prefs.maskStyle === "gradient" &&
+                          range("maskTransitionHeight", 0, 200, 1)}
+                        {range("maskOpacity", 0, 1, 0.05)}
+                        <p className="small">{t("maskOpacityHint")}</p>
+                      </>
+                    )}
+                  </>
+                )}
+              </fieldset>
+            )}
+            {range("footerOpacity", 0.35, 1, 0.05)}
+            <label className="prompter-check">
+              <input
+                type="checkbox"
+                checked={prefs.footerAutoHide}
+                onChange={(e) =>
+                  updateSettings({ footerAutoHide: e.target.checked })
+                }
+              />
+              {t("footerAutoHide")}
+            </label>
+            <label className="prompter-check">
+              <input
+                type="checkbox"
+                checked={prefs.fullscreenHideHeader}
+                onChange={(e) =>
+                  updateSettings({ fullscreenHideHeader: e.target.checked })
+                }
+              />
+              {t("fullscreenHideHeader")}
+            </label>
+            {range("fontSize", 16, 64, 1)}
+            {range("lineHeight", 1.2, 2.5, 0.1)}
+            {range("textWidth", 320, 1000, 20)}
+            {(!discrete ||
+              (prefs.readingMode === "block" && prefs.blockVariant !== "E")) &&
+              range("paragraphSpacing", 0.5, 3, 0.25)}
+            {range("punctuationDelay", 0, 2, 0.1)}
+            {(!discrete ||
+              (prefs.readingMode === "block" &&
+                prefs.blockVariant !== "E")) && (
+              <>
+                <Select
+                  label={t("textAlign")}
+                  value={prefs.textAlign}
+                  onChange={(e) =>
+                    updateSettings({ textAlign: e.target.value })
+                  }
+                >
+                  {["start", "center", "justify"].map((k) => (
+                    <option key={k} value={k}>
+                      {t(k === "start" ? "alignStart" : k)}
+                    </option>
+                  ))}
+                </Select>
+              </>
+            )}
+            <label className="prompter-check">
+              <input
+                type="checkbox"
+                checked={prefs.mirror}
+                onChange={(e) => updateSettings({ mirror: e.target.checked })}
+              />
+              {t("mirror")}
+            </label>
+            <Appearance
+              settings={prefs}
+              updateSettings={updateSettings}
               t={t}
             />
+            <ReadingSurfaceControls
+              settings={surfacePrefs}
+              documentOverride={documentPrefs.surfaceOverride === true}
+              onOverrideChange={(surfaceOverride) =>
+                updateSettings({
+                  surfaceOverride,
+                  ...(surfaceOverride ? pickSurface(surfacePrefs) : {}),
+                })
+              }
+              updateSettings={(patch) =>
+                updateSettings({ ...patch, surfaceOverride: true })
+              }
+              onSaveDefault={() =>
+                updateGlobalSettings(pickSurface(surfacePrefs))
+              }
+              t={t}
+            />
+            <div className="prompter-note-actions">
+              <Button variant="secondary" onClick={openNotes}>
+                {t("savedPassages")} (
+                {annotations.filter((a) => a.textId === text.id).length})
+              </Button>
+              <Button variant="text" onClick={bookmark}>
+                {t("bookmarkHere")}
+              </Button>
+              <Button variant="text" disabled={!selection} onClick={openNotes}>
+                {t("saveSelection")}
+              </Button>
+            </div>
+            <p className="small">{t("keyboardHelp")}</p>
+          </aside>
+          <main
+            className="prompter-stage independent-reading-surface"
+            style={surfaceStyle(surfacePrefs)}
+            aria-label={t("readingArea")}
+          >
+            <div className="prompter-caption">
+              <span lang={text.language} dir="auto">
+                {text.title}
+              </span>
+              <span>
+                {text.sourceFormat === "pdf" && text.sections?.length
+                  ? `${t("page")} ${[...text.sections].reverse().find((s) => s.start <= (words[Math.min(read, words.length - 1)]?.offset || 0) + basePoint)?.page || 1} · `
+                  : ""}
+                {paused
+                  ? t("paused")
+                  : t(
+                      prefs.readingMode === "block"
+                        ? "blockReading"
+                        : prefs.readingMode === "rsvp"
+                          ? "rsvp"
+                          : prefs.readingMode === "guided"
+                            ? "guidedTeleprompter"
+                            : prefs.readingMode === "auto"
+                              ? "autoScroll"
+                              : "standardReading",
+                    )}
+              </span>
+            </div>
             <div
-              ref={area}
-              className={`prompter-viewport ${view !== "continuous" ? "presentation-source" : ""} ${prefs.readingMode === "block" && prefs.blockVariant === "D" ? "focus-window-reading" : ""}`}
-              style={{
-                "--mask-guide-position": `${prefs.guidePosition}%`,
-                "--mask-guide-thickness": `${prefs.guideThickness}px`,
-                "--focus-window-height": `${prefs.blockWindowLines === undefined ? prefs.blockWindowHeight : prefs.blockWindowLines * prefs.fontSize * prefs.lineHeight}px`,
-                ...(prefs.readingMode === "block" && prefs.blockVariant === "D"
-                  ? movingWindowStyle(prefs)
-                  : readingMaskStyle(prefs)),
-              }}
-              tabIndex={discrete || view !== "continuous" ? -1 : 0}
-              aria-hidden={discrete || view !== "continuous" || undefined}
-              onScroll={manualScroll}
-              onTouchStart={(e) => {
-                touchStart.current = [
-                  e.touches[0].clientX,
-                  e.touches[0].clientY,
-                ];
-              }}
-              onTouchEnd={(e) => {
-                const a = touchStart.current,
-                  b = e.changedTouches[0];
-                if (
-                  a &&
-                  a[1] - b.clientY > 70 &&
-                  Math.abs(a[0] - b.clientX) < 50 &&
-                  a[1] > area.current.getBoundingClientRect().bottom - 90
-                )
-                  setPanel(true);
-              }}
+              className={`prompter-reading-surface ${blockNavigation ? "has-block-navigation" : ""}`}
+              aria-busy={!ready}
             >
-              <article
-                ref={article}
-                className={`reading-text prompter-text ${prefs.mirror ? "mirrored" : ""}`}
-                dir={text.language === "ar" ? "rtl" : "ltr"}
-                lang={text.language}
+              {!ready && (
+                <div className="reading-loading" role="status">
+                  {t("loading")}
+                </div>
+              )}
+              <ReadingGuide
+                position={prefs.guidePosition}
+                visible={
+                  view === "continuous" && !discrete && prefs.guideVisible
+                }
+                draggable={prefs.guideDraggable}
+                opacity={prefs.guideOpacity}
+                thickness={prefs.guideThickness}
+                onPreview={previewGuide}
+                onCommit={(value) => updateSettings({ guidePosition: value })}
+                onDragActivity={guideActivity}
+                t={t}
+              />
+              <div
+                ref={area}
+                className={`prompter-viewport ${view !== "continuous" ? "presentation-source" : ""} ${prefs.readingMode === "block" && prefs.blockVariant === "D" ? "focus-window-reading" : ""}`}
                 style={{
-                  fontSize: prefs.fontSize,
-                  lineHeight: prefs.lineHeight,
-                  maxWidth: prefs.textWidth,
-                  textAlign: prefs.textAlign,
-                  "--paragraph-spacing": `${prefs.paragraphSpacing}em`,
+                  "--mask-guide-position": `${prefs.guidePosition}%`,
+                  "--mask-guide-thickness": `${prefs.guideThickness}px`,
+                  "--focus-window-height": `${prefs.blockWindowLines === undefined ? prefs.blockWindowHeight : prefs.blockWindowLines * prefs.fontSize * prefs.lineHeight}px`,
+                  ...(prefs.readingMode === "block" &&
+                  prefs.blockVariant === "D"
+                    ? movingWindowStyle(prefs)
+                    : readingMaskStyle(prefs)),
+                }}
+                tabIndex={discrete || view !== "continuous" ? -1 : 0}
+                aria-hidden={discrete || view !== "continuous" || undefined}
+                onScroll={manualScroll}
+                onTouchStart={(e) => {
+                  touchStart.current = [
+                    e.touches[0].clientX,
+                    e.touches[0].clientY,
+                  ];
+                }}
+                onTouchEnd={(e) => {
+                  const a = touchStart.current,
+                    b = e.changedTouches[0];
+                  if (
+                    a &&
+                    a[1] - b.clientY > 70 &&
+                    Math.abs(a[0] - b.clientX) < 50 &&
+                    a[1] > area.current.getBoundingClientRect().bottom - 90
+                  )
+                    setPanel(true);
                 }}
               >
-                {paragraphs.map((p, i) => (
-                  <p
-                    key={i}
-                    data-paragraph={i}
-                    data-start={p.start}
-                    data-end={p.end}
-                  >
-                    {presentation[i].text}
-                  </p>
-                ))}
-              </article>
+                <article
+                  ref={article}
+                  className={`reading-text prompter-text ${prefs.mirror ? "mirrored" : ""}`}
+                  dir={text.language === "ar" ? "rtl" : "ltr"}
+                  lang={text.language}
+                  style={{
+                    fontSize: prefs.fontSize,
+                    lineHeight: prefs.lineHeight,
+                    maxWidth: prefs.textWidth,
+                    textAlign: prefs.textAlign,
+                    "--paragraph-spacing": `${prefs.paragraphSpacing}em`,
+                  }}
+                >
+                  {paragraphs.map((p, i) => (
+                    <p
+                      key={i}
+                      data-paragraph={i}
+                      data-start={p.start}
+                      data-end={p.end}
+                      dir={contentDirection(
+                        p.body,
+                        text.language === "ar" ? "rtl" : "ltr",
+                      )}
+                    >
+                      <BidiText text={presentation[i].text} />
+                    </p>
+                  ))}
+                </article>
+              </div>
+              {view === "book" && (
+                <BookView
+                  body={text.body}
+                  words={words}
+                  position={read}
+                  prefs={prefs}
+                  language={text.language}
+                  onSeek={seekPresentation}
+                  t={t}
+                  baseWord={baseWord}
+                  totalWords={totalWords}
+                  navigation={bookNavigation}
+                />
+              )}
+              {view === "focus" && (
+                <FocusView
+                  body={text.body}
+                  words={words}
+                  position={read}
+                  prefs={prefs}
+                  language={text.language}
+                  onSeek={seekPresentation}
+                  t={t}
+                  baseWord={baseWord}
+                  totalWords={totalWords}
+                />
+              )}
+              {discrete && (
+                <BlockDisplay
+                  body={text.body}
+                  words={words}
+                  blocks={blocks}
+                  index={blockIndex}
+                  prefs={prefs}
+                  t={t}
+                  language={text.language}
+                  baseWord={baseWord}
+                  readPosition={read}
+                  running={!paused}
+                  sections={text.sections || []}
+                  basePoint={basePoint}
+                  onNavigate={navigateBlock}
+                />
+              )}
+              {blockNavigation && (
+                <BlockNavigation
+                  variant={prefs.blockVariant}
+                  index={blockIndex}
+                  total={blocks.length}
+                  percent={percent}
+                  previous={
+                    blocks.length > 0 && (blockIndex > 0 || baseWord > 0)
+                  }
+                  next={
+                    blocks.length > 0 &&
+                    (blockIndex < blocks.length - 1 ||
+                      baseWord + words.length < totalWords)
+                  }
+                  navigate={navigateBlock}
+                  t={t}
+                  windowed={baseWord > 0 || totalWords > words.length}
+                />
+              )}
             </div>
-            {view === "book" && (
-              <BookView
-                body={text.body}
-                words={words}
-                position={read}
-                prefs={prefs}
-                language={text.language}
-                onSeek={seekPresentation}
-                t={t}
-                baseWord={baseWord}
-                totalWords={totalWords}
-                navigation={bookNavigation}
-              />
-            )}
-            {view === "focus" && (
-              <FocusView
-                body={text.body}
-                words={words}
-                position={read}
-                prefs={prefs}
-                language={text.language}
-                onSeek={seekPresentation}
-                t={t}
-                baseWord={baseWord}
-                totalWords={totalWords}
-              />
-            )}
-            {discrete && (
-              <BlockDisplay
-                body={text.body}
-                words={words}
-                blocks={blocks}
-                index={blockIndex}
-                prefs={prefs}
-                t={t}
-                language={text.language}
-                baseWord={baseWord}
-                readPosition={read}
-                running={!paused}
-                sections={text.sections || []}
-                basePoint={basePoint}
-                onNavigate={navigateBlock}
-              />
-            )}
-            {blockNavigation && (
-              <BlockNavigation
-                variant={prefs.blockVariant}
-                index={blockIndex}
-                total={blocks.length}
-                percent={percent}
-                previous={blocks.length > 0 && (blockIndex > 0 || baseWord > 0)}
-                next={
-                  blocks.length > 0 &&
-                  (blockIndex < blocks.length - 1 ||
-                    baseWord + words.length < totalWords)
-                }
-                navigate={navigateBlock}
-                t={t}
-                windowed={baseWord > 0 || totalWords > words.length}
-              />
-            )}
-          </div>
-        </main>
-      </div>
-      {(effectiveFooter === "hidden" ||
-        (fullscreen && prefs.fullscreenHideHeader)) && (
-        <Button
-          className="chrome-restore"
-          variant="secondary"
-          onClick={() => {
-            setChromeHidden(false);
-            setPanel(true);
-            if (prefs.footerMode === "hidden") changeFooterMode("compact");
-          }}
+          </main>
+        </div>
+        {!isMobile &&
+          (effectiveFooter === "hidden" ||
+            (fullscreen && prefs.fullscreenHideHeader)) && (
+            <Button
+              className="chrome-restore"
+              variant="secondary"
+              onClick={() => {
+                setChromeHidden(false);
+                setPanel(true);
+                if (prefs.footerMode === "hidden") changeFooterMode("compact");
+              }}
+            >
+              {t("showControls")}
+            </Button>
+          )}
+        {isMobile &&
+          (mobileState === "hidden" ||
+            (fullscreen && prefs.fullscreenHideHeader && !panel)) && (
+            <Button
+              className="reader-mobile-restore"
+              variant="secondary"
+              onClick={() => {
+                restoreMobileFocus.current = true;
+                showMobilePanel(
+                  mobileState === "hidden" ? "compact" : "expanded",
+                );
+              }}
+            >
+              <ChevronUp size={18} />
+              {t("showControls")}
+            </Button>
+          )}
+        <footer
+          className="prompter-controls"
+          onPointerEnter={() => clearTimeout(hideTimer.current)}
         >
-          {t("showControls")}
-        </Button>
-      )}
-      <footer
-        className="prompter-controls"
-        onPointerEnter={() => clearTimeout(hideTimer.current)}
-      >
-        <div
-          className="footer-resizer"
-          role="separator"
-          aria-label={t("footerResize")}
-          aria-orientation="horizontal"
-          tabIndex={0}
-          aria-valuemin={Math.round(
-            footerBounds(viewportHeight, effectiveFooter).min,
+          {isMobile && (
+            <div className="reader-panel-toolbar">
+              <button
+                type="button"
+                className="reader-panel-grip"
+                style={{ touchAction: panelSwipeEnabled ? "none" : "pan-y" }}
+                aria-label={t("readerPanelToggle")}
+                aria-expanded={mobileState === "expanded"}
+                aria-controls="mobile-reader-tools"
+                onPointerDown={(e) => {
+                  panelGesture.current = { y: e.clientY, moved: false };
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                }}
+                onPointerUp={(e) => {
+                  const gesture = panelGesture.current;
+                  if (!gesture) return;
+                  const delta = e.clientY - gesture.y;
+                  gesture.moved = Math.abs(delta) > 28;
+                  if (gesture.moved && panelSwipeEnabled)
+                    showMobilePanel(
+                      delta < 0
+                        ? "expanded"
+                        : mobileState === "expanded"
+                          ? "compact"
+                          : "hidden",
+                      e.currentTarget,
+                    );
+                }}
+                onPointerCancel={() => {
+                  panelGesture.current = null;
+                }}
+                onClick={(e) => {
+                  const moved = panelGesture.current?.moved;
+                  panelGesture.current = null;
+                  if (!moved)
+                    showMobilePanel(
+                      mobileState === "expanded" ? "compact" : "expanded",
+                      e.currentTarget,
+                    );
+                }}
+              >
+                {mobileState === "expanded" ? (
+                  <ChevronUp size={20} />
+                ) : (
+                  <ChevronDown size={20} />
+                )}
+              </button>
+              <span className="reader-panel-title">
+                {t(
+                  mobileState === "expanded"
+                    ? "readerPanelExpanded"
+                    : mobileState === "navigation"
+                      ? "readerPanelNavigation"
+                      : "readerPanelCompact",
+                )}
+              </span>
+              <IconButton
+                label={t(
+                  mobileState === "expanded"
+                    ? "readerPanelCompact"
+                    : "readerPanelExpanded",
+                )}
+                aria-expanded={mobileState === "expanded"}
+                aria-controls="mobile-reader-tools"
+                onClick={(e) =>
+                  mobileState === "expanded"
+                    ? closeMobilePanel()
+                    : showMobilePanel("expanded", e.currentTarget)
+                }
+              >
+                {mobileState === "expanded" ? (
+                  <ChevronDown size={19} />
+                ) : (
+                  <ChevronUp size={19} />
+                )}
+              </IconButton>
+              <IconButton
+                label={t("readerPanelNavigation")}
+                aria-expanded={mobileState === "navigation"}
+                aria-controls="mobile-reader-navigation"
+                onClick={(e) =>
+                  mobileState === "navigation"
+                    ? closeMobilePanel()
+                    : showMobilePanel("navigation", e.currentTarget)
+                }
+              >
+                <Menu size={19} />
+              </IconButton>
+              <IconButton
+                label={t("readerPanelHide")}
+                onClick={() => showMobilePanel("hidden")}
+              >
+                <EyeOff size={19} />
+              </IconButton>
+            </div>
           )}
-          aria-valuemax={Math.round(
-            footerBounds(viewportHeight, effectiveFooter).max,
+          {isMobile && mobileState === "navigation" && (
+            <nav
+              id="mobile-reader-navigation"
+              className="reader-section-navigation"
+              aria-label={t("readerPanelNavigation")}
+            >
+              {[
+                ["dashboard", LayoutDashboard],
+                ["library", BookOpen],
+                ["statistics", BarChart3],
+                ["settings", Settings2],
+              ].map(([section, Icon]) => (
+                <button
+                  type="button"
+                  key={section}
+                  disabled={navigationBusy}
+                  aria-current={section === "library" ? "location" : undefined}
+                  onClick={() => navigateMobile(section)}
+                >
+                  <Icon size={21} />
+                  <span>{t(section)}</span>
+                </button>
+              ))}
+            </nav>
           )}
-          aria-valuenow={Math.round(
-            footerHeight(prefs.footerHeight, viewportHeight, effectiveFooter),
-          )}
-          onKeyDown={(e) => {
-            if (["ArrowUp", "ArrowDown"].includes(e.key)) {
-              e.preventDefault();
-              e.stopPropagation();
-              updateSettings({
-                footerHeight: footerHeight(
-                  footerHeight(
-                    prefs.footerHeight,
+          <div
+            className="footer-resizer"
+            inert={isMobile && navigationBusy ? true : undefined}
+            role="separator"
+            aria-label={t("footerResize")}
+            aria-orientation="horizontal"
+            tabIndex={0}
+            aria-valuemin={Math.round(
+              footerBounds(viewportHeight, effectiveFooter).min,
+            )}
+            aria-valuemax={Math.round(
+              footerBounds(viewportHeight, effectiveFooter).max,
+            )}
+            aria-valuenow={Math.round(
+              footerHeight(prefs.footerHeight, viewportHeight, effectiveFooter),
+            )}
+            onKeyDown={(e) => {
+              if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+                e.preventDefault();
+                e.stopPropagation();
+                updateSettings({
+                  footerHeight: footerHeight(
+                    footerHeight(
+                      prefs.footerHeight,
+                      viewportHeight,
+                      effectiveFooter,
+                    ) + (e.key === "ArrowUp" ? 16 : -16),
                     viewportHeight,
                     effectiveFooter,
-                  ) + (e.key === "ArrowUp" ? 16 : -16),
+                  ),
+                });
+              }
+            }}
+            onPointerDown={(e) => {
+              clearTimeout(hideTimer.current);
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = {
+                y: e.clientY,
+                height: footerHeight(
+                  prefs.footerHeight,
                   viewportHeight,
                   effectiveFooter,
                 ),
-              });
-            }
-          }}
-          onPointerDown={(e) => {
-            clearTimeout(hideTimer.current);
-            e.currentTarget.setPointerCapture(e.pointerId);
-            drag.current = {
-              y: e.clientY,
-              height: footerHeight(
-                prefs.footerHeight,
-                viewportHeight,
-                effectiveFooter,
-              ),
-            };
-          }}
-          onPointerMove={(e) => {
-            if (drag.current) {
-              e.preventDefault();
-              e.stopPropagation();
-              updateSettings({
-                footerHeight: footerHeight(
-                  drag.current.height + drag.current.y - e.clientY,
-                  viewportHeight,
-                  effectiveFooter,
-                ),
-              });
-            }
-          }}
-          onPointerUp={() => {
-            drag.current = null;
-          }}
-          onPointerCancel={() => {
-            drag.current = null;
-          }}
-        >
-          <span />
-        </div>
-        <div className="footer-mode-actions">
-          {["expanded", "compact", "hidden"].map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={prefs.footerMode === m}
-              onClick={() => changeFooterMode(m)}
-            >
-              {t("footer" + m)}
-            </button>
-          ))}
-        </div>
-        <ProgressBar value={percent} label={t("positionProgress")} />
-        <div className="prompter-control-inner">
-          <div className="prompter-transport">
-            <IconButton label={t("restart")} onClick={restart}>
-              <RotateCcw size={19} />
-            </IconButton>
-            <IconButton
-              label={t(discrete ? "previousBlock" : "previous")}
-              disabled={blockNavigation && blockIndex === 0 && baseWord === 0}
-              onClick={() => stepBlock(-1)}
-            >
-              <SkipBack className="directional-icon" size={19} />
-            </IconButton>
-            <Button
-              aria-label={t(paused ? "resume" : "pause")}
-              variant="secondary"
-              className="prompter-play"
-              onClick={toggle}
-            >
-              {paused ? <Play size={21} /> : <Pause size={21} />}
-              <span>{t(paused ? "resume" : "pause")}</span>
-            </Button>
-            <IconButton
-              label={t(discrete ? "nextBlock" : "next")}
-              disabled={
-                blockNavigation &&
-                blockIndex >= blocks.length - 1 &&
-                baseWord + words.length >= totalWords
+              };
+            }}
+            onPointerMove={(e) => {
+              if (drag.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                updateSettings({
+                  footerHeight: footerHeight(
+                    drag.current.height + drag.current.y - e.clientY,
+                    viewportHeight,
+                    effectiveFooter,
+                  ),
+                });
               }
-              onClick={() => stepBlock(1)}
-            >
-              <SkipForward className="directional-icon" size={19} />
-            </IconButton>
-            <Button
-              variant="secondary"
-              className="prompter-finish"
-              aria-label={t("finish")}
-              disabled={seconds <= 0 || busy}
-              onClick={finish}
-            >
-              <Check size={19} />
-              <span>{t("finish")}</span>
-            </Button>
+            }}
+            onPointerUp={() => {
+              drag.current = null;
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+          >
+            <span />
           </div>
-          <label className="prompter-speed">
-            <span>
-              {t("targetWpm")}{" "}
-              <output>{formatNumber(prefs.scrollSpeed, t)}</output>
-            </span>
-            <input
-              type="range"
-              aria-label={t("targetWpm")}
-              min="50"
-              max="1000"
-              step="10"
-              value={prefs.scrollSpeed}
-              onChange={(e) =>
-                updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
-              }
-            />
-          </label>
-          <div className="prompter-metrics">
-            <span>
-              {t("elapsed")} <b>{duration(seconds)}</b>
-            </span>
-            <span>
-              {t("readWords")}{" "}
-              <b>
-                {formatNumber(globalRead, t)} / {formatNumber(totalWords, t)}
-              </b>
-            </span>
-            <span>
-              {t("remainingWords")}{" "}
-              <b>{formatNumber(Math.max(0, totalWords - globalRead), t)}</b>
-            </span>
-            <span>
-              {t("actualWpm")}{" "}
-              <b>
-                {paceSeconds >= 1
-                  ? Math.max(
-                      0,
-                      Math.round(
-                        ((ratePosition() - rateOrigin.current.position) * 60) /
-                          paceSeconds,
-                      ),
-                    )
-                  : "—"}
-              </b>
-            </span>
-            <span>
-              {t("positionProgress")}{" "}
-              <b>{formatNumber(Math.round(percent), t)}%</b>
-            </span>
+          <div className="footer-mode-actions">
+            {["expanded", "compact", "hidden"].map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={prefs.footerMode === m}
+                onClick={() => changeFooterMode(m)}
+              >
+                {t("footer" + m)}
+              </button>
+            ))}
           </div>
-          <p className="prompter-disclaimer">
-            {t(discrete ? "blockDisclaimer" : "positionDisclaimer")}
-          </p>
-          {error && (
-            <p className="form-error" role="alert">
-              {t(error)}
+          {isMobile && (
+            <div className="reader-panel-summary" aria-live="off">
+              <span>
+                {t("mobileParagraph")} {formatNumber(paragraphIndex + 1, t)}/
+                {formatNumber(paragraphs.length, t)}
+                {windowInfo && <small> · {t("loadedWindowPages")}</small>}
+              </span>
+              <output
+                aria-label={t("targetWpm")}
+                className="reader-speed-indicator"
+              >
+                {formatNumber(prefs.scrollSpeed, t)}
+              </output>
+            </div>
+          )}
+          <ProgressBar value={percent} label={t("positionProgress")} />
+          <div
+            className="prompter-control-inner"
+            inert={isMobile && navigationBusy ? true : undefined}
+          >
+            <div className="prompter-transport">
+              {isMobile ? (
+                <>
+                  <IconButton
+                    label={t("restart")}
+                    disabled={navigationBusy}
+                    onClick={restart}
+                  >
+                    <RotateCcw size={19} />
+                  </IconButton>
+                  <IconButton
+                    label={t(
+                      view === "book"
+                        ? "navPreviousPage"
+                        : discrete
+                          ? "previousBlock"
+                          : "previous",
+                    )}
+                    disabled={
+                      navigationBusy ||
+                      (blockNavigation && blockIndex === 0 && baseWord === 0)
+                    }
+                    onClick={() => stepBlock(-1)}
+                  >
+                    <SkipBack className="directional-icon" size={19} />
+                  </IconButton>
+                  <Button
+                    className="prompter-play reader-mobile-play"
+                    aria-label={t(paused ? "resume" : "pause")}
+                    disabled={navigationBusy}
+                    onClick={toggle}
+                  >
+                    {paused ? <Play size={21} /> : <Pause size={21} />}
+                    <span>{t(paused ? "mobileContinue" : "pause")}</span>
+                  </Button>
+                  <IconButton
+                    label={t(
+                      view === "book"
+                        ? "navNextPage"
+                        : discrete
+                          ? "nextBlock"
+                          : "next",
+                    )}
+                    disabled={
+                      navigationBusy ||
+                      (blockNavigation &&
+                        blockIndex >= blocks.length - 1 &&
+                        baseWord + words.length >= totalWords)
+                    }
+                    onClick={() => stepBlock(1)}
+                  >
+                    <SkipForward className="directional-icon" size={19} />
+                  </IconButton>
+                  <IconButton
+                    label={t("finish")}
+                    disabled={seconds <= 0 || busy || navigationBusy}
+                    onClick={finish}
+                  >
+                    <CircleCheck size={23} />
+                  </IconButton>
+                </>
+              ) : (
+                <>
+                  <IconButton label={t("restart")} onClick={restart}>
+                    <RotateCcw size={19} />
+                  </IconButton>
+                  <IconButton
+                    label={t(discrete ? "previousBlock" : "previous")}
+                    disabled={
+                      blockNavigation && blockIndex === 0 && baseWord === 0
+                    }
+                    onClick={() => stepBlock(-1)}
+                  >
+                    <SkipBack className="directional-icon" size={19} />
+                  </IconButton>
+                  <Button
+                    aria-label={t(paused ? "resume" : "pause")}
+                    variant="secondary"
+                    className="prompter-play"
+                    onClick={toggle}
+                  >
+                    {paused ? <Play size={21} /> : <Pause size={21} />}
+                    <span>{t(paused ? "resume" : "pause")}</span>
+                  </Button>
+                  <IconButton
+                    label={t(discrete ? "nextBlock" : "next")}
+                    disabled={
+                      blockNavigation &&
+                      blockIndex >= blocks.length - 1 &&
+                      baseWord + words.length >= totalWords
+                    }
+                    onClick={() => stepBlock(1)}
+                  >
+                    <SkipForward className="directional-icon" size={19} />
+                  </IconButton>
+                  <Button
+                    variant="secondary"
+                    className="prompter-finish"
+                    aria-label={t("finish")}
+                    disabled={seconds <= 0 || busy}
+                    onClick={finish}
+                  >
+                    <Check size={19} />
+                    <span>{t("finish")}</span>
+                  </Button>
+                </>
+              )}
+            </div>
+            <label className="prompter-speed">
+              <span>
+                {t("targetWpm")}{" "}
+                <output>{formatNumber(prefs.scrollSpeed, t)}</output>
+              </span>
+              <input
+                type="range"
+                aria-label={t("targetWpm")}
+                min="50"
+                max="1000"
+                step="10"
+                value={prefs.scrollSpeed}
+                onChange={(e) =>
+                  updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
+                }
+              />
+            </label>
+            <div className="prompter-metrics">
+              <span>
+                {t("elapsed")} <b>{duration(seconds)}</b>
+              </span>
+              <span>
+                {t("readWords")}{" "}
+                <b>
+                  {formatNumber(globalRead, t)} / {formatNumber(totalWords, t)}
+                </b>
+              </span>
+              <span>
+                {t("remainingWords")}{" "}
+                <b>{formatNumber(Math.max(0, totalWords - globalRead), t)}</b>
+              </span>
+              <span>
+                {t("actualWpm")}{" "}
+                <b>
+                  {paceSeconds >= 1
+                    ? Math.max(
+                        0,
+                        Math.round(
+                          ((ratePosition() - rateOrigin.current.position) *
+                            60) /
+                            paceSeconds,
+                        ),
+                      )
+                    : "—"}
+                </b>
+              </span>
+              <span>
+                {t("positionProgress")}{" "}
+                <b>{formatNumber(Math.round(percent), t)}%</b>
+              </span>
+            </div>
+            <p className="prompter-disclaimer">
+              {t(discrete ? "blockDisclaimer" : "positionDisclaimer")}
             </p>
-          )}
-        </div>
-      </footer>
-      {notes && (
-        <Modal
-          title={t("savedPassages")}
-          closeLabel={t("close")}
-          onClose={() => {
-            setNotes(false);
-            setSelection(null);
-          }}
-        >
-          {onLoadWhole && !noteText ? (
-            noteLoadError ? (
-              <>
-                <p role="alert">{t("memoryCapacity")}</p>
-                <Button onClick={openNotes}>{t("retry")}</Button>
-              </>
+            {error && (
+              <p className="form-error" role="alert">
+                {t(error)}
+              </p>
+            )}
+          </div>
+        </footer>
+        {notes && (
+          <Modal
+            title={t("savedPassages")}
+            closeLabel={t("close")}
+            onClose={() => {
+              setNotes(false);
+              setSelection(null);
+            }}
+          >
+            {onLoadWhole && !noteText ? (
+              noteLoadError ? (
+                <>
+                  <p role="alert">{t("memoryCapacity")}</p>
+                  <Button onClick={openNotes}>{t("retry")}</Button>
+                </>
+              ) : (
+                <p>{t("loading")}</p>
+              )
             ) : (
-              <p>{t("loading")}</p>
-            )
-          ) : (
-            <Annotations
-              text={noteText || text}
-              annotations={annotations}
-              t={t}
-              onSave={async (value) => {
-                await onSaveAnnotation(value);
-                setSelection(null);
-              }}
-              onDelete={onDeleteAnnotation}
-              selection={selection}
-              onJump={(offset) => {
-                if (onSeekOffset) onSeekOffset(offset, snapshot(), false);
-                else
-                  seek(
-                    Math.max(
-                      0,
-                      words.findIndex((w) => w.offset >= offset),
-                    ),
-                  );
-                setNotes(false);
-                setSelection(null);
-              }}
-            />
-          )}
-        </Modal>
-      )}
-    </div>
+              <Annotations
+                text={noteText || text}
+                annotations={annotations}
+                t={t}
+                onSave={async (value) => {
+                  await onSaveAnnotation(value);
+                  setSelection(null);
+                }}
+                onDelete={onDeleteAnnotation}
+                selection={selection}
+                onJump={(offset) => {
+                  if (onSeekOffset) onSeekOffset(offset, snapshot(), false);
+                  else
+                    seek(
+                      Math.max(
+                        0,
+                        words.findIndex((w) => w.offset >= offset),
+                      ),
+                    );
+                  setNotes(false);
+                  setSelection(null);
+                }}
+              />
+            )}
+          </Modal>
+        )}
+      </div>
+    </ReaderSelectionContext.Provider>
   );
 }

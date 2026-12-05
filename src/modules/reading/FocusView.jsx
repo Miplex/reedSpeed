@@ -2,6 +2,8 @@ import FocusWordHighlight from "./FocusWordHighlight";
 import { formatNumber } from "../../services/localization";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { arabicProjection } from "../../core/arabic";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 import { focusLines, pageAt, viewFonts } from "../../core/presentation";
 import { Button } from "../../components/ui";
 import "./presentation.css";
@@ -160,6 +162,13 @@ export default function FocusView({
                   key={line.start}
                   ref={current ? active : null}
                   data-line={i}
+                  dir={contentDirection(
+                    body.slice(
+                      words[line.start]?.start,
+                      words[line.end - 1]?.end,
+                    ),
+                    language === "ar" ? "rtl" : "ltr",
+                  )}
                   className={`focus-text-line ${current && prefs.focusLine ? "focus-active-line" : ""}`}
                   style={{
                     opacity: current
@@ -186,7 +195,9 @@ export default function FocusView({
                           }
                           onClick={() => onSeek(wi)}
                         >
-                          {display(body.slice(word.start, word.end))}
+                          <BidiText
+                            text={display(body.slice(word.start, word.end))}
+                          />
                         </span>
                         {display(
                           body.slice(

@@ -1,3 +1,4 @@
+import { fallbackWords } from "./unicodeWords";
 import { surfaceDefaults, validSurface } from "./readingSurface";
 import { presentationDefaults, validPresentation } from "./presentation";
 import { blockDefaults, validBlocks, readingModes } from "./blocks";
@@ -11,9 +12,10 @@ export function wordRanges(body, language = "en") {
       ? [...new Intl.Segmenter(language, { granularity: "word" }).segment(body)]
           .filter((s) => s.isWordLike)
           .map((s) => ({ start: s.index, end: s.index + s.segment.length }))
-      : [...body.matchAll(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)].map(
-          (s) => ({ start: s.index, end: s.index + s[0].length }),
-        );
+      : fallbackWords(body).map((s) => ({
+          start: s.index,
+          end: s.index + s[0].length,
+        }));
   let previous = 0,
     offset = 0;
   return segments.map((s, i) => {

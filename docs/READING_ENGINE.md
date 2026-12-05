@@ -43,3 +43,11 @@ Resize/font/paragraph spacing/Footer reflow сохраняют wordPosition и �
 Percent вычисляется из fractional wordPosition, как в Library, независимо от floor read words. Component regression проверяет 12,75/80 → 16% и 12 read words; UI Phase 6 подтвердил согласованные 15% при 5/39 словах после reload. Actual WPM описывает новый активный интервал после Resume/seek, поэтому restored paused reader сначала показывает «—», сохраняя elapsed и word index.
 
 Свежие результаты и границы аппаратной проверки: [RELEASE_READINESS](../RELEASE_READINESS.md), [TESTING](TESTING.md).
+
+## Arabic Rendering / BiDi — 4 декабря 2026
+
+Paragraph/word contents теперь могут содержать вложенные `bdi`. `core/domText.sourceRange` разрешает display UTF-16 offsets через TreeWalker всех text nodes; Reading, BlockDisplay и BookView больше не предполагают, что весь абзац хранится в p.firstChild. Порядок символов/пробелы/source offsets не меняются, DOM Range измеряет реальные сформированные браузером глифы. Исходная карта arabicProjection по-прежнему применяется до DOM mapping, reverse map selection — после чтения display offset. Чистая Arabic-фраза не дробится на буквы, Focus подсвечивает целый существующий word range.
+
+Единственное необходимое изменение сегментации: общий резервный regex для TextAnalyzer/wordRanges включает attached `\p{M}`, предотвращая разрезание слов с харакатами без Intl.Segmenter. Intl path и NFC-нормализация не изменены; canonical progress, Timer, makeBlocks, SessionManager и сохранение не переписывались. Старые IDs A–E сохранены, DB v3 без миграций.
+
+Новые тесты проверяют raw/display DOM ranges на mixed text, fallback, Arabic words/marks, A–E и whole-word Focus. Browser: mode switches сохранили 18%, reload восстановил `يَقْرَأُ`, guide drag 38→59% при активном чтении не выключил engine. Корректность исходного PDF-текста — отдельная ответственность extraction: при установленной неполной CMap показывается warning; двигатель не заменяет повреждённые символы догадками. Полный отчёт: [ARABIC_RENDERING_FIX.md](ARABIC_RENDERING_FIX.md).

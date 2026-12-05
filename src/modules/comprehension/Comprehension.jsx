@@ -13,6 +13,8 @@ import {
 } from "../../components/ui";
 import { resetQuiz, leaveQuiz, quizStarted } from "../../core/quiz";
 import { arabicText } from "../../core/arabic";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 export default function Comprehension({
   text,
   draft,
@@ -155,7 +157,9 @@ export default function Comprehension({
               dir={text.language === "ar" ? "rtl" : "ltr"}
               lang={text.language}
             >
-              <h2>{display(q.prompt)}</h2>
+              <h2 dir={contentDirection(q.prompt)}>
+                <BidiText text={display(q.prompt)} />
+              </h2>
               <div
                 className="answer-options"
                 role="group"
@@ -167,6 +171,7 @@ export default function Comprehension({
                     disabled={busy}
                     className={`answer-option ${answers[index] === i ? "chosen" : ""}`}
                     aria-pressed={answers[index] === i}
+                    dir={contentDirection(option)}
                     onClick={() => {
                       const next = [...answers];
                       next[index] = i;
@@ -177,7 +182,7 @@ export default function Comprehension({
                     <span className="answer-letter">
                       {formatNumber(i + 1, t)}
                     </span>
-                    {display(option)}
+                    <BidiText text={display(option)} />
                     <span className="answer-check">
                       {answers[index] === i && <Check size={17} />}
                     </span>

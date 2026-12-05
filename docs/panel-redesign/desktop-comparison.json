@@ -1,0 +1,50 @@
+[
+  {
+    "view": "book",
+    "width": 768,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "book",
+    "width": 1024,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "book",
+    "width": 1280,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "book",
+    "width": 1440,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "focus",
+    "width": 768,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "focus",
+    "width": 1024,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "focus",
+    "width": 1280,
+    "identical": true,
+    "bounds": null
+  },
+  {
+    "view": "focus",
+    "width": 1440,
+    "identical": true,
+    "bounds": null
+  }
+]

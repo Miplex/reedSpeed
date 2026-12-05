@@ -1,0 +1,128 @@
+[
+  {
+    "mode": "standard",
+    "before": {
+      "blockClass": null,
+      "blockEnd": null,
+      "blockStart": null,
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": null
+    },
+    "afterNext": "14",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "auto",
+    "before": {
+      "blockClass": null,
+      "blockEnd": null,
+      "blockStart": null,
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": null
+    },
+    "afterNext": "14",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "guided",
+    "before": {
+      "blockClass": null,
+      "blockEnd": null,
+      "blockStart": null,
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": null
+    },
+    "afterNext": "14",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "rsvp",
+    "before": {
+      "blockClass": "block-display block-display-E",
+      "blockEnd": "1",
+      "blockStart": "0",
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": "Диапазон слов · 1–1"
+    },
+    "afterNext": "1",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "A",
+    "before": {
+      "blockClass": "block-display block-display-A",
+      "blockEnd": "36",
+      "blockStart": "0",
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": "Диапазон слов · 1–36"
+    },
+    "afterNext": "25",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "B",
+    "before": {
+      "blockClass": "block-display block-display-B",
+      "blockEnd": "17",
+      "blockStart": "0",
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": "Диапазон слов · 1–17"
+    },
+    "afterNext": "12",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "C",
+    "before": {
+      "blockClass": "block-display block-display-C",
+      "blockEnd": "32",
+      "blockStart": "0",
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": "Диапазон слов · 1–32"
+    },
+    "afterNext": "22",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "D",
+    "before": {
+      "blockClass": null,
+      "blockEnd": null,
+      "blockStart": null,
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": null
+    },
+    "afterNext": "14",
+    "afterPrevious": "0"
+  },
+  {
+    "mode": "E",
+    "before": {
+      "blockClass": "block-display block-display-E",
+      "blockEnd": "2",
+      "blockStart": "0",
+      "overflow": false,
+      "paused": true,
+      "progress": "0",
+      "range": "Диапазон слов · 1–2"
+    },
+    "afterNext": "1",
+    "afterPrevious": "0"
+  }
+]

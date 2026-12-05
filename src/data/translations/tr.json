@@ -245,6 +245,7 @@
   "chapter": "Bölüm",
   "page": "Sayfa",
   "noExtractableText": "Metin katmanı bulunamadı. Taramalar OCR gerektirir.",
+  "pdfUnicodeWarning": "Bu PDF boş glif-Unicode (ToUnicode) eşlemeleri içeriyor. Sayfalar doğru görünse bile çıkarılan kelimeler ve harekeler hatalı olabilir. Metni aslıyla karşılaştırın veya geçerli metin haritası olan bir PDF / kaynak TXT kullanın. ReadSpeed eksik karakterleri tahmin etmez.",
   "documentError": "Belge okunamadı. Hasarlı, şifreli veya desteklenmeyen bir belge olabilir.",
   "documentTooLarge": "Belge mevcut tarayıcı kaynaklarını aşıyor.",
   "importFormats": "TXT, EPUB, PDF, DOCX, MD, HTML · kapasite tarayıcı kaynaklarına bağlıdır",
@@ -419,5 +420,18 @@
   "fontSample": "Aa",
   "focusWordTransition": "Kelimeler arası geçiş",
   "focusTransitionInstant": "Anında (mevcut)",
-  "focusTransitionSmooth": "Yumuşak"
+  "focusTransitionSmooth": "Yumuşak",
+  "libraryFilters": "Filtreler",
+  "readingNow": "Okumaya devam et",
+  "readerPanelCompact": "Kompakt",
+  "readerPanelExpanded": "Genişletilmiş",
+  "readerPanelNavigation": "Gezinme",
+  "readerPanelHide": "Paneli gizle",
+  "readerPanelToggle": "Paneli genişlet veya daralt",
+  "readerSaveError": "Konum kaydedilemedi. Okuma duraklatıldı. Yeniden deneyin.",
+  "mobileParagraph": "Paragraf",
+  "mobileContinue": "Devam et",
+  "readerPanelSwipe": "Paneli kaydırarak aç",
+  "readerPanelSwipeDescription": "Kontrolleri açmak veya genişletmek için panel tutamacını yukarı kaydırmaya izin ver",
+  "readerSettingsResize": "Okuma ayarlarının yüksekliğini değiştir"
 }

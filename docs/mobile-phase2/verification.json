@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-04",
+  "tests": {
+    "passed": 320,
+    "files": 25,
+    "new_tests": 12
+  },
+  "production_build": "passed; existing chunks >500kB warning",
+  "prior_desktop_comparison": {
+    "shell_states": 32,
+    "preview_states": 8,
+    "exact_rgb_matches": 40,
+    "raw_temporary_frames_available": false
+  },
+  "final_mobile_states": 16,
+  "final_desktop_library_preview_combinations": 8,
+  "fresh_dashboard_comparison_to_phase1": {
+    "ru_light_1280": "exact RGB match",
+    "ar_dark_768": "exact RGB match"
+  },
+  "browser": "in-app Chromium",
+  "physical_devices_tested": false,
+  "reference_pairs": [
+    {
+      "reference": "docs/mobile-phase1/desktop-ru-light-after.jpg",
+      "current": "docs/mobile-phase2/desktop-dashboard-ru-1280.jpg",
+      "same_decoded_pixels": true,
+      "reference_sha256": "5c4c901ec3069ebcb9719c357b22174c4c0046827fc91ec7d773fdc80b3f8ff4",
+      "current_sha256": "5c4c901ec3069ebcb9719c357b22174c4c0046827fc91ec7d773fdc80b3f8ff4"
+    },
+    {
+      "reference": "docs/mobile-phase1/tablet-ar-dark-after.jpg",
+      "current": "docs/mobile-phase2/desktop-dashboard-ar-768.jpg",
+      "same_decoded_pixels": true,
+      "reference_sha256": "1510a3cc10c599b4305cc85d3dc57a467ff234b7647fe3532339114696e1f102",
+      "current_sha256": "1510a3cc10c599b4305cc85d3dc57a467ff234b7647fe3532339114696e1f102"
+    }
+  ],
+  "edit_cancel": {
+    "originalTitle": "readspeed-phase2-cancel",
+    "returnedTitle": "readspeed-phase2-cancel",
+    "unchanged": true
+  },
+  "desktop_menu": {
+    "closeDisplay": "none",
+    "titleDisplay": "none",
+    "visibleButtons": 3
+  }
+}

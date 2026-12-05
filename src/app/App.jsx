@@ -104,6 +104,7 @@ export default function App() {
       matchMedia("(prefers-color-scheme: dark)").matches,
     );
   const draftRef = useRef(null);
+  const readerNavigationFlight = useRef(false);
   const [quizNavigation, setQuizNavigation] = useState(null);
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -294,6 +295,35 @@ export default function App() {
       }
       notify("error");
       return false;
+    }
+  }
+  async function navigateReaderSection(section, value) {
+    if (
+      !["dashboard", "library", "statistics", "settings"].includes(section) ||
+      readerNavigationFlight.current
+    )
+      return false;
+    const owner = draftRef.current;
+    const owns = () =>
+      !!owner &&
+      pageRef.current === "reading" &&
+      draftRef.current?.stage === "reading" &&
+      value.stage === "reading" &&
+      draftRef.current.id === owner.id &&
+      value.id === owner.id &&
+      draftRef.current.textId === owner.textId &&
+      value.textId === owner.textId &&
+      draftRef.current.sourceIdentity === owner.sourceIdentity &&
+      value.sourceIdentity === owner.sourceIdentity;
+    if (!owns()) return false;
+    readerNavigationFlight.current = true;
+    try {
+      if (!(await saveDraft(value)) || !owns()) return false;
+      setLaunchId(null);
+      navigate(section);
+      return true;
+    } finally {
+      readerNavigationFlight.current = false;
     }
   }
   async function start(text, anchorOffset) {
@@ -517,6 +547,7 @@ export default function App() {
             )
               saveDraft(value);
           }}
+          onNavigateSection={navigateReaderSection}
           onBack={async (value) => {
             await saveDraft(value);
             navigate("dashboard");
@@ -764,6 +795,7 @@ export default function App() {
       )}
       {importBusy && (
         <Modal
+          className="document-dialog import-dialog"
           title={t("importingText")}
           closeLabel={t("cancel")}
           onClose={() => importController.current?.abort()}
@@ -779,6 +811,7 @@ export default function App() {
       )}
       {importChoice && (
         <Modal
+          className="document-dialog import-dialog"
           title={t("importText")}
           closeLabel={t("close")}
           onClose={() => {
@@ -826,6 +859,11 @@ export default function App() {
             t={t}
           />
           <p>{t("importChoiceSub")}</p>
+          {importChoice.importInfo?.textLayerWarning && (
+            <p role="alert" className="form-error">
+              {t("pdfUnicodeWarning")}
+            </p>
+          )}
           <div className="stack-form">
             {[false, true].map((questions) => (
               <Button
@@ -861,6 +899,7 @@ export default function App() {
       )}
       {confirm && ["deleteText", "clearLibrary"].includes(confirm.kind) && (
         <ConfirmDialog
+          className="document-dialog"
           title={t(
             confirm.kind === "deleteText"
               ? "deleteTextTitle"

@@ -17,6 +17,8 @@ import {
   EmptyState,
   Dropdown,
 } from "../../components/ui";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
 import { languages } from "../../services/localization";
 export default function Library({
   t,
@@ -30,6 +32,8 @@ export default function Library({
   textStates = [],
   onToggleFavorite,
   annotations = [],
+  draft = null,
+  resume,
 }) {
   const [query, setQuery] = useState(""),
     [language, setLanguage] = useState(settings.readingLanguage),
@@ -94,67 +98,48 @@ export default function Library({
         textStates.find((s) => s.id === a.id)?.lastReadAt || "",
       ),
     );
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <h1>{t("library")}</h1>
-          <p>{t("librarySub")}</p>
-        </div>
-        <Button
-          variant="secondary"
-          disabled={importing}
-          onClick={() => input.current.click()}
-        >
-          <Upload size={17} />
-          {t(importing ? "importingText" : "importText")}
-        </Button>
-        <input
-          ref={input}
-          hidden
-          type="file"
-          accept=".txt,.epub,.pdf,.docx,.md,.html,.htm"
-          onChange={(e) => {
-            onImport(e.target.files[0], language || settings.readingLanguage);
-            e.target.value = "";
-          }}
+  const filterPanel = useRef();
+  const currentText = draft && texts.find((text) => text.id === draft.textId);
+  function toggleMobileMenu(event) {
+    const current = event.currentTarget;
+    if (!current.open || !window.matchMedia?.("(max-width: 767px)").matches)
+      return;
+    current
+      .closest(".library-screen")
+      .querySelectorAll(".library-actions details[open]")
+      .forEach((menu) => {
+        if (menu !== current) menu.open = false;
+      });
+  }
+  function resetFilters() {
+    setCollection("all");
+    setLanguage("");
+    setDifficulty("");
+    setCategory("");
+    setQuery("");
+  }
+  const collections = ["all", "favorites", "bookmarks", "recent"].map(
+    (value) => ({
+      value,
+      label: t(value === "recent" ? "recentCollection" : value),
+    }),
+  );
+  function renderSearch() {
+    return (
+      <div className="search-field">
+        <Search size={18} />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("search")}
+          aria-label={t("search")}
         />
       </div>
-      {onClearLibrary && (
-        <div className="library-management">
-          <Button
-            variant="text"
-            disabled={importing || !texts.length}
-            onClick={onClearLibrary}
-          >
-            {t("clearLibrary")}
-          </Button>
-        </div>
-      )}
-      <p className="small muted" role="status">
-        {t("importFormats")}
-      </p>
-      <div className="collection-tabs">
-        <Tabs
-          label={t("collection")}
-          value={collection}
-          onChange={setCollection}
-          options={["all", "favorites", "bookmarks", "recent"].map((value) => ({
-            value,
-            label: t(value === "recent" ? "recentCollection" : value),
-          }))}
-        />
-      </div>
-      <div className="library-toolbar">
-        <div className="search-field">
-          <Search size={18} />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("search")}
-            aria-label={t("search")}
-          />
-        </div>
+    );
+  }
+  function renderFilters() {
+    return (
+      <>
         <Select
           label={t("readingLanguage")}
           value={language}
@@ -191,8 +176,155 @@ export default function Library({
             </option>
           ))}
         </Select>
+      </>
+    );
+  }
+  return (
+    <section className="library-screen">
+      <div className="page-heading">
+        <div>
+          <h1>{t("library")}</h1>
+          <p>{t("librarySub")}</p>
+        </div>
+        <Button
+          variant="secondary"
+          className="library-import"
+          aria-label={t(importing ? "importingText" : "importText")}
+          disabled={importing}
+          onClick={() => input.current.click()}
+        >
+          <Upload size={17} />
+          <span>{t(importing ? "importingText" : "importText")}</span>
+        </Button>
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept=".txt,.epub,.pdf,.docx,.md,.html,.htm"
+          onChange={(e) => {
+            onImport(e.target.files[0], language || settings.readingLanguage);
+            e.target.value = "";
+          }}
+        />
       </div>
-      <div className="section-heading">
+      <div className="library-mobile">
+        <div className="mobile-library-search">{renderSearch()}</div>
+        <div className="mobile-library-collections">
+          <Tabs
+            label={t("collection")}
+            value={collection}
+            onChange={setCollection}
+            options={collections}
+          />
+        </div>
+        <details className="mobile-library-filters" ref={filterPanel}>
+          <summary>
+            <SlidersHorizontal size={18} />
+            <span>
+              <strong>{t("libraryFilters")}</strong>
+              <small>
+                {[
+                  t(language ? "language" + language : "allLanguages"),
+                  difficulty && t(difficulty),
+                  category && t(category),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            </span>
+          </summary>
+          <div className="mobile-filter-fields">
+            {renderFilters()}
+            <div className="actions">
+              <Button variant="text" onClick={resetFilters}>
+                {t("reset")}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  filterPanel.current.open = false;
+                  filterPanel.current.querySelector("summary").focus();
+                }}
+              >
+                {t("close")}
+              </Button>
+            </div>
+            <p className="small muted">{t("importFormats")}</p>
+            {onClearLibrary && (
+              <Button
+                variant="text"
+                className="danger-text"
+                disabled={importing || !texts.length}
+                onClick={onClearLibrary}
+              >
+                {t("clearLibrary")}
+              </Button>
+            )}
+          </div>
+        </details>
+        {currentText &&
+          resume &&
+          !query &&
+          collection === "all" &&
+          !difficulty &&
+          !category &&
+          (!language || language === currentText.language) && (
+            <button
+              className="mobile-current-document"
+              aria-label={`${t("continue")}: ${draft.textSnapshot?.title || currentText.title}`}
+              onClick={resume}
+            >
+              <span className="mobile-current-progress">
+                <span>{t("readingNow")}</span>
+                <span>{Math.round(draft.scroll || 0)}%</span>
+              </span>
+              <strong
+                dir={contentDirection(
+                  draft.textSnapshot?.title || currentText.title,
+                )}
+                lang={currentText.language}
+              >
+                <BidiText
+                  text={draft.textSnapshot?.title || currentText.title}
+                />
+              </strong>
+              <ProgressBar
+                value={draft.scroll || 0}
+                label={t("readingProgress")}
+              />
+            </button>
+          )}
+      </div>
+      {onClearLibrary && (
+        <div className="library-management library-desktop">
+          <Button
+            variant="text"
+            disabled={importing || !texts.length}
+            onClick={onClearLibrary}
+          >
+            {t("clearLibrary")}
+          </Button>
+        </div>
+      )}
+      <p className="small muted library-desktop" role="status">
+        {t("importFormats")}
+      </p>
+      <div className="collection-tabs library-desktop">
+        <Tabs
+          label={t("collection")}
+          value={collection}
+          onChange={setCollection}
+          options={["all", "favorites", "bookmarks", "recent"].map((value) => ({
+            value,
+            label: t(value === "recent" ? "recentCollection" : value),
+          }))}
+        />
+      </div>
+      <div className="library-toolbar library-desktop">
+        {renderSearch()}
+        {renderFilters()}
+      </div>
+      <div className="section-heading library-count">
         <span className="muted small">
           {filtered.length} / {texts.length}
         </span>
@@ -246,7 +378,15 @@ export default function Library({
                   <Dropdown
                     label={<MoreHorizontal size={20} />}
                     ariaLabel={t("textActions") + ": " + text.title}
+                    onToggle={toggleMobileMenu}
                   >
+                    <p
+                      className="library-mobile mobile-library-menu-title"
+                      dir={contentDirection(text.title)}
+                      lang={text.language}
+                    >
+                      <BidiText text={text.title} />
+                    </p>
                     <button type="button" onClick={() => onOpen(text)}>
                       {t("openText")}
                     </button>
@@ -265,6 +405,17 @@ export default function Library({
                         {t("deleteText")}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="library-mobile mobile-library-menu-close"
+                      onClick={(event) => {
+                        const menu = event.currentTarget.closest("details");
+                        menu.open = false;
+                        menu.querySelector("summary").focus();
+                      }}
+                    >
+                      {t("close")}
+                    </button>
                   </Dropdown>
                 </div>
               </div>
@@ -283,11 +434,7 @@ export default function Library({
                   input.current.click();
                   return;
                 }
-                setCollection("all");
-                setLanguage("");
-                setDifficulty("");
-                setCategory("");
-                setQuery("");
+                resetFilters();
               }}
             >
               {t(texts.length ? "reset" : "importText")}
@@ -295,6 +442,6 @@ export default function Library({
           }
         />
       )}
-    </>
+    </section>
   );
 }

@@ -1,4 +1,7 @@
 import { directionFor } from "../../services/localization";
+import BidiText from "../../components/BidiText";
+import { contentDirection } from "../../core/textDirection";
+import { textParagraphs } from "../../core/annotations";
 import React, { useEffect, useState } from "react";
 import { contentIndex } from "../../services/contentStore";
 import { storage } from "../../services/storage";
@@ -48,9 +51,15 @@ export default function ContentSource({ text, t }) {
             {t("loading")}
           </p>
         ) : (
-          <p style={{ whiteSpace: "pre-wrap" }}>
-            {text.chunked ? content : text.body}
-          </p>
+          textParagraphs(text.chunked ? content : text.body).map((p, i) => (
+            <p
+              key={i}
+              dir={contentDirection(p.body)}
+              style={{ whiteSpace: "pre-wrap" }}
+            >
+              <BidiText text={p.body} />
+            </p>
+          ))
         )}
       </article>
       {chunks && (

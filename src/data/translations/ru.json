@@ -245,6 +245,7 @@
   "chapter": "Глава",
   "page": "Страница",
   "noExtractableText": "Не найден текстовый слой. Для сканов требуется OCR.",
+  "pdfUnicodeWarning": "В PDF обнаружены пустые соответствия глифов Unicode (ToUnicode). Извлечённые слова и харакаты могут быть неверными, даже если страницы выглядят правильно. Сверьте текст с оригиналом или используйте PDF с исправной текстовой картой / исходный TXT. ReadSpeed не восстанавливает такие символы догадками.",
   "documentError": "Не удалось прочитать документ. Возможно, он повреждён, зашифрован или не поддерживается.",
   "documentTooLarge": "Документ не помещается в доступные ресурсы браузера.",
   "importFormats": "TXT, EPUB, PDF, DOCX, MD, HTML · размер зависит от ресурсов браузера",
@@ -419,5 +420,18 @@
   "fontSample": "Аа",
   "focusWordTransition": "Переход между словами",
   "focusTransitionInstant": "Мгновенный (текущий)",
-  "focusTransitionSmooth": "Плавный"
+  "focusTransitionSmooth": "Плавный",
+  "libraryFilters": "Фильтры",
+  "readingNow": "Продолжить чтение",
+  "readerPanelCompact": "Кратко",
+  "readerPanelExpanded": "Подробно",
+  "readerPanelNavigation": "Разделы",
+  "readerPanelHide": "Скрыть панель",
+  "readerPanelToggle": "Развернуть или свернуть панель",
+  "readerSaveError": "Не удалось сохранить позицию. Чтение на паузе. Повторите попытку.",
+  "mobileParagraph": "Абзац",
+  "mobileContinue": "Продолжить",
+  "readerPanelSwipe": "Открывать панель свайпом",
+  "readerPanelSwipeDescription": "Разрешить открытие и раскрытие панели управления жестом свайпа",
+  "readerSettingsResize": "Изменить высоту меню настроек"
 }

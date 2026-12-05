@@ -1,5 +1,7 @@
 # Архитектура ReadSpeed
 
+Актуально: 4 декабря 2026. Последний прогон Arabic Rendering: **308/308, 24 файла**, production build/Prettier проходят. Причины/исправления/реальный PDF/ограничения — [docs/ARABIC_RENDERING_FIX.md](docs/ARABIC_RENDERING_FIX.md). Более ранние результаты ниже — история этапов.
+
 ## Слои
 
 React/Vite, offline-first, без backend/аккаунтов/телеметрии. App координирует четыре существующих раздела, hash-навигацию, диалоги и загрузку метаданных. core содержит ReadingEngine/Timer/TextAnalyzer/MetricsCalculator/SessionManager, цели, вопросы, историю, аннотации, геометрию и Footer policy. services содержит Dexie, содержимое, импорт/backup workers, локализацию и Service Worker.
@@ -153,3 +155,25 @@ Reading percent вычисляется из дробного canonical wordPosit
 ## Локализация интерфейса
 
 `services/localization.js`: четыре синхронных JSON-словаря, createTranslator с UI locale, интерполяция и форматирование, directionFor и применение HTML/manifest metadata. У поддерживаемых локалей fallback English доступен только в development; тесты проверяют все ключи/параметры/JSX-литералы. Ошибки и toast хранят ключи. Логика чтения и источники текста не зависят от UI locale. См. [docs/INTERFACE_LOCALIZATION.md](docs/INTERFACE_LOCALIZATION.md).
+
+## Arabic rendering: логический текст и DOM
+
+`core/textDirection.js` определяет направление абзаца первой сильной буквой, независимо от UI и наличия чисел. `components/BidiText.jsx` изолирует целые Arabic/LTR runs через `bdi`, не добавляя управляющие Unicode-символы и не меняя source. Arabic получает локальный `Noto Naskh Arabic` 400/600/700 из @fontsource 5.3.0, UI/fallback сохраняет Noto Sans Arabic. Latin/Cyrillic font choices не подменяются; explicit per-paragraph directions корректны и внутри mixed документов. Browser shaping выполняется штатно, без reverse/Presentation Forms.
+
+`core/domText.js` переводит display UTF-16 offsets в текстовый узел/offset независимо от bdi nesting. Reading.measure, BlockDisplay auto-follow и BookView используют этот Range helper после существующей arabicProjection. Исходные wordRanges и annotation code-point maps остаются исходными. Focus span охватывает целое слово, включая marks. `core/unicodeWords.js` исправляет общий fallback без Intl.Segmenter, добавляя combining marks к слову; NFC и штатная сегментация не изменены. Движение/Timer/SessionManager/схема DB v3 сохранены.
+
+`services/pdfTextQuality.js` загружается только для PDF. Это ограниченная диагностика прямых CMapType 2 streams: явный пустой bfchar destination даёт optional importInfo.textLayerWarning, отображаемый перед сохранением и в TextDetails. Неподдерживаемые encoding/filter/length и превышение бюджета диагностического stream пропускаются; это не новый PDF parser и не проверка всех семантических ошибок. Основной PDF.js extraction/paging/chunks не меняется. Предоставленный PDF имеет доказанное повреждение карты, поэтому warning не выдаётся за восстановленный текст; догадок и OCR нет. Подробнее — [ARABIC_RENDERING_FIX](docs/ARABIC_RENDERING_FIX.md).
+
+
+## Mobile shell isolation — Phase 1
+
+`src/styles/mobile.css` подключается в `src/app/main.jsx` после localization.css. Все правила находятся внутри `@media (max-width:767px)` и применяются к `.app-shell`/его потомкам. Mobile surface/text/border/radius tokens локальны shell, тема выбирается существующим html data-theme. Ширины ≥768 сохраняют прежний UI, включая tablet 768–1023. У Reader вне shell новый CSS не меняет geometry/chrome/palette. Дополнительных компонентов, media state hooks, routing, stores или dependencies в Phase 1 не введено. Навигация и language/theme controls используют прежние DOM/callbacks.
+
+Safe-area и отступ под fixed bottom navigation задаются мобильными стилями; изменения Library layout и Reader controls отложены до своих фаз. Детали реализации и проверок: [docs/MOBILE_PHASE1.md](docs/MOBILE_PHASE1.md).
+
+
+## Mobile Library и document dialogs — Phase 2
+
+`modules/library/mobileLibrary.css` импортируется в main.jsx после mobile.css. Feature overrides применяются только при max-width:767px; на остальных ширинах скрываются только новые `.library-mobile` controls. Library сохраняет один набор React filter/query/collection state и существующий chunk search; mobile/desktop controls делегируют тем же render helpers/callbacks. Current draft card использует App draft/resume, не создаёт отдельный lifecycle.
+
+Modal/ConfirmDialog принимают необязательный className; document preview, import и library confirmations имеют `document-dialog`. Дополнительный focus restoration выполняется только для mobile document dialogs. Dropdown принимает необязательный onToggle: Library закрывает соседние action panels только на mobile, где панель размещена над нижней navigation и имеет Close/focus return. Desktop поведение Dropdown не меняется. Reader/controller, workers/import pipeline, session persistence/schema и dependencies сохранены. Детали: [docs/MOBILE_PHASE2.md](docs/MOBILE_PHASE2.md).

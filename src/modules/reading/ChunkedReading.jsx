@@ -121,6 +121,13 @@ export default function ChunkedReading(props) {
             last.current = global;
             props.onSave(global);
           }}
+          onNavigateSection={async (section, value) => {
+            if (changing.current || loading || error) return false;
+            return (
+              (await props.onNavigateSection?.(section, globalize(value))) ===
+              true
+            );
+          }}
           onBack={(value) => props.onBack(globalize(value))}
           onFinish={(value) => props.onFinish(globalize(value))}
         />

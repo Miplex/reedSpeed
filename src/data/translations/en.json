@@ -245,6 +245,7 @@
   "chapter": "Chapter",
   "page": "Page",
   "noExtractableText": "No extractable text. Image-only scans require OCR.",
+  "pdfUnicodeWarning": "This PDF contains empty glyph-to-Unicode (ToUnicode) mappings. Extracted words and vowel marks may be incorrect even when the pages look right. Compare with the original or use a PDF with a valid text map / the original TXT. ReadSpeed does not guess missing characters.",
   "documentError": "Cannot read this document. It may be damaged, encrypted or unsupported.",
   "documentTooLarge": "This document exceeds currently available browser resources.",
   "importFormats": "TXT, EPUB, PDF, DOCX, MD, HTML · capacity depends on browser resources",
@@ -419,5 +420,18 @@
   "fontSample": "Aa",
   "focusWordTransition": "Word transition",
   "focusTransitionInstant": "Instant (current)",
-  "focusTransitionSmooth": "Smooth"
+  "focusTransitionSmooth": "Smooth",
+  "libraryFilters": "Filters",
+  "readingNow": "Currently reading",
+  "readerPanelCompact": "Compact",
+  "readerPanelExpanded": "Expanded",
+  "readerPanelNavigation": "Navigation",
+  "readerPanelHide": "Hide panel",
+  "readerPanelToggle": "Expand or collapse panel",
+  "readerSaveError": "Your position could not be saved. Reading is paused. Please retry.",
+  "mobileParagraph": "Paragraph",
+  "mobileContinue": "Resume",
+  "readerPanelSwipe": "Open panel with a swipe",
+  "readerPanelSwipeDescription": "Allow an upward swipe on the panel handle to open or expand controls",
+  "readerSettingsResize": "Resize reading settings"
 }

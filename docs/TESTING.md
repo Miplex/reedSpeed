@@ -1,6 +1,6 @@
 # Проверки ReadSpeed
 
-Актуальный результат и платформенные ограничения: [RELEASE_READINESS.md](../RELEASE_READINESS.md), 2 декабря 2026. Старые этапы в DEVELOPMENT_STATUS — история, не подтверждение текущей сборки.
+Актуальный результат Arabic Rendering, 4 декабря 2026: [ARABIC_RENDERING_FIX.md](ARABIC_RENDERING_FIX.md). Предыдущий релизный снимок и аппаратные ограничения: [RELEASE_READINESS.md](../RELEASE_READINESS.md). Старые этапы в DEVELOPMENT_STATUS — история, не подтверждение текущей сборки.
 
 ## Автоматический прогон
 
@@ -11,7 +11,7 @@ npm run build
 npx --no-install prettier --check src tests vite.config.js qa
 ```
 
-Текущий результат после Block Reading UI Redesign: 251 тест, 20 файлов (Phase 6 до редизайна — 246). Vitest включает pure core, fake-indexeddb transactions/rollback, рендер и React interactions в jsdom. Последние не моделируют реальную браузерную геометрию/устройство: font readiness, Range rectangles, RAF/time и Pointer Events управляются тестом. Production build проверяет разрешение модулей/JSX и генерацию precache; Vite PDF size warning остаётся информационным.
+Текущий результат после Arabic Rendering: 308 тестов, 24 файла (на входе этапа — 288/23). Vitest включает pure core, fake-indexeddb transactions/rollback, рендер и React interactions в jsdom. Последние не моделируют реальную браузерную геометрию/устройство: font readiness, Range rectangles, RAF/time и Pointer Events управляются тестом. Production build проверяет разрешение модулей/JSX и генерацию precache; Vite size warning остаётся информационным.
 
 В `tests/release-qa.test.jsx` девять режимов × 11/660/29700 слов: начало/конец, длинный 900-символьный токен, CRLF/spaced separators, порядок слов без пропусков, переходы, rewind, reflow, restore elapsed/preferences на паузе, Restart. Отдельные тесты проверяют Arabic NFC/NFD и каждую raw/display boundary. `tests/reading-interactions.test.jsx` проверяет настоящий компонент, включая дробный процент, guide independence, clock/font readiness, mode/Harakat switches и Quiz. `tests/offline.test.js` исполняет сгенерированный SW с моделируемыми cache/fetch/lifecycle, включая failed install; нужен и браузерный проход ниже.
 

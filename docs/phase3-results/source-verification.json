@@ -1,0 +1,22 @@
+{
+  "baseline_files": 130,
+  "unchanged_files": 122,
+  "changed": [
+    "src/app/App.jsx",
+    "src/app/main.jsx",
+    "src/data/translations/ar.json",
+    "src/data/translations/en.json",
+    "src/data/translations/ru.json",
+    "src/data/translations/tr.json",
+    "src/modules/reading/ChunkedReading.jsx",
+    "src/modules/reading/Reading.jsx"
+  ],
+  "out_of_scope_changes": [],
+  "locale_keys": {
+    "en": 430,
+    "ru": 430,
+    "tr": 430,
+    "ar": 430
+  },
+  "key_parity": true
+}

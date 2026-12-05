@@ -1,0 +1,799 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
+import Reading from "../src/modules/reading/Reading";
+import ChunkedReading from "../src/modules/reading/ChunkedReading";
+import App from "../src/app/App";
+import { storage, defaults } from "../src/services/storage";
+import { ChunkWriter } from "../src/services/contentStore";
+import { snapshotText } from "../src/core/history";
+import { createTranslator } from "../src/services/localization";
+
+const t = createTranslator("en");
+const text = {
+  id: "mobile-book",
+  title: "Mobile book",
+  language: "en",
+  category: "personal",
+  difficulty: "intermediate",
+  imported: true,
+  questions: [],
+  body: Array.from({ length: 120 }, (_, i) => `word${i}`).join(" "),
+};
+const draft = {
+  id: "mobile-attempt",
+  textId: text.id,
+  textSnapshot: snapshotText(text),
+  sourceIdentity: "mobile-source",
+  stage: "reading",
+  wordPosition: 12,
+  elapsed: 4000,
+  scroll: 10,
+};
+let host,
+  root,
+  clock,
+  frames,
+  frameId,
+  intervals,
+  intervalId,
+  saved,
+  query,
+  navigation;
+beforeEach(async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  document.head.innerHTML =
+    '<meta name="theme-color" content="#fff"><meta name="description" content=""><link rel="manifest" href="/manifest.json">';
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  clock = 1000;
+  frames = new Map();
+  frameId = 0;
+  intervals = new Map();
+  intervalId = 0;
+  saved = [];
+  navigation = vi.fn(async () => true);
+  query = {
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((value) =>
+      value.includes("max-width")
+        ? query
+        : { matches: false, addEventListener() {}, removeEventListener() {} },
+    ),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("requestAnimationFrame", (fn) => {
+    frames.set(++frameId, fn);
+    return frameId;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (id) => frames.delete(id));
+  vi.stubGlobal("performance", { now: () => clock });
+  vi.spyOn(globalThis, "setInterval").mockImplementation((fn) => {
+    intervals.set(++intervalId, fn);
+    return intervalId;
+  });
+  vi.spyOn(globalThis, "clearInterval").mockImplementation((id) =>
+    intervals.delete(id),
+  );
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  });
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(400);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    () => new DOMRect(0, 100, 640, 400),
+  );
+  Object.defineProperty(Range.prototype, "getClientRects", {
+    configurable: true,
+    value: function () {
+      return [
+        new DOMRect(
+          20,
+          252 +
+            Math.floor(this.startOffset / 60) * 30 -
+            (host.querySelector(".prompter-viewport")?.scrollTop || 0),
+          40,
+          24,
+        ),
+      ];
+    },
+  });
+  Range.prototype.getBoundingClientRect = function () {
+    return this.getClientRects()[0];
+  };
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
+  await storage.db.delete();
+  await storage.db.open();
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  await flush();
+  host.remove();
+  delete Range.prototype.getClientRects;
+  delete Range.prototype.getBoundingClientRect;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+async function flush(count = 4) {
+  for (let i = 0; i < count; i++)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+}
+async function mount(prefs = {}, more = {}) {
+  await act(async () =>
+    root.render(
+      <Reading
+        text={text}
+        draft={draft}
+        settings={{ ...defaults, readingMode: "standard", ...prefs }}
+        updateSettings={() => {}}
+        t={t}
+        onSave={(v) => saved.push(v)}
+        onNavigateSection={navigation}
+        {...more}
+      />,
+    ),
+  );
+}
+const byLabel = (label) =>
+  [...host.querySelectorAll("button")].find(
+    (b) => b.getAttribute("aria-label") === t(label),
+  );
+const byText = (label) =>
+  [...host.querySelectorAll("button")].find((b) => b.textContent === t(label));
+const click = async (element) => act(async () => element.click());
+const state = () => host.querySelector(".prompter").className;
+const last = () => saved.at(-1);
+async function frame(dt = 100) {
+  await act(async () => {
+    clock += dt;
+    const callbacks = [...frames.values()];
+    frames.clear();
+    callbacks.forEach((fn) => fn(clock));
+  });
+}
+async function range(label, value) {
+  await act(async () => {
+    const el = host.querySelector(`input[aria-label="${t(label)}"]`);
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set.call(el, String(value));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+describe("Mobile Reader UI and existing playback", () => {
+  it("animates dismissal of existing Reader modals without completing the session", async () => {
+    await mount();
+    await click(host.querySelector(".reader-panel-grip"));
+    await click(host.querySelector(".prompter-note-actions button"));
+    expect(host.querySelector("dialog.modal[open]")).toBeTruthy();
+    await click(host.querySelector(".modal-head .icon-button"));
+    expect(host.querySelector(".reader-modal-closing")).toBeTruthy();
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(host.querySelector("dialog.modal")).toBeNull();
+    expect(last()).toMatchObject({
+      id: draft.id,
+      stage: "reading",
+      wordPosition: 12,
+    });
+  });
+  it("uses the shared dark selection dialog and preserves the original change callback", async () => {
+    await mount({ readingMode: "auto" });
+    await click(host.querySelector(".reader-panel-grip"));
+    const trigger = host.querySelector(
+      `[role="combobox"][aria-label="${t("readingMode")}"]`,
+    );
+    await click(trigger);
+    expect(host.querySelector(".reader-selection-dialog[open]")).toBeTruthy();
+    const option = [...host.querySelectorAll('[role="option"]')].find(
+      (e) => e.textContent === t("guidedTeleprompter"),
+    );
+    await click(option);
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(host.querySelector(".reader-selection-dialog")).toBeNull();
+    expect(last().readingPreferences.readingMode).toBe("guided");
+    expect(last().wordPosition).toBe(12);
+    expect(document.activeElement).toBe(trigger);
+  });
+  for (const locale of ["ru", "en", "tr", "ar"])
+    it(`localizes selection options and cancels without changing settings: ${locale}`, async () => {
+      const translate = createTranslator(locale);
+      await mount({}, { t: translate });
+      await click(host.querySelector(".reader-panel-grip"));
+      const trigger = host.querySelector(
+        `[role="combobox"][aria-label="${translate("readingMode")}"]`,
+      );
+      await click(trigger);
+      expect(
+        host
+          .querySelector(".reader-selection-dialog")
+          .getAttribute("aria-label"),
+      ).toBe(translate("readingMode"));
+      expect(host.querySelectorAll('[role="option"]').length).toBe(5);
+      await act(async () =>
+        host
+          .querySelector("dialog")
+          .dispatchEvent(
+            new Event("cancel", { bubbles: true, cancelable: true }),
+          ),
+      );
+      await act(async () => new Promise((r) => setTimeout(r, 170)));
+      expect(last().readingPreferences.readingMode).toBe("standard");
+      expect(document.activeElement).toBe(trigger);
+    });
+  it("continues the selected document background around the floating panel on mobile only", async () => {
+    await mount({ readingSurface: "custom", readingSurfaceColor: "#bada55" });
+    expect(
+      host
+        .querySelector(".prompter")
+        .style.getPropertyValue("--mobile-reader-background"),
+    ).toBe("#bada55");
+    const change = query.addEventListener.mock.calls.find(
+      (c) => c[0] === "change",
+    )[1];
+    await act(async () => {
+      query.matches = false;
+      change();
+    });
+    expect(
+      host
+        .querySelector(".prompter")
+        .style.getPropertyValue("--mobile-reader-background"),
+    ).toBe("");
+    expect(last().wordPosition).toBe(12);
+  });
+  it("resizes settings with keyboard and pointer, clamps height and preserves reading position", async () => {
+    const updateSettings = vi.fn();
+    await mount({}, { updateSettings });
+    await click(host.querySelector(".reader-panel-grip"));
+    const handle = host.querySelector(".reader-settings-resizer");
+    await act(async () =>
+      handle.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+      ),
+    );
+    expect(handle.getAttribute("aria-valuenow")).toBe("37");
+    expect(updateSettings).toHaveBeenLastCalledWith({
+      readerSettingsHeightPercent: 37,
+    });
+    for (const [type, y] of [
+      ["pointerdown", 500],
+      ["pointermove", -5000],
+      ["pointerup", -5000],
+    ]) {
+      await act(async () => {
+        const e = new Event(type, { bubbles: true });
+        Object.assign(e, { clientY: y, pointerId: 1 });
+        handle.dispatchEvent(e);
+      });
+    }
+    expect(handle.getAttribute("aria-valuenow")).toBe("85");
+    expect(updateSettings).toHaveBeenLastCalledWith({
+      readerSettingsHeightPercent: 85,
+    });
+    expect(last().wordPosition).toBe(12);
+    expect(last().elapsed).toBe(4000);
+  });
+  it("restores the saved settings menu height", async () => {
+    await mount({ readerSettingsHeightPercent: 62 });
+    await click(host.querySelector(".reader-panel-grip"));
+    expect(
+      host
+        .querySelector(".reader-settings-resizer")
+        .getAttribute("aria-valuenow"),
+    ).toBe("62");
+  });
+  it("derives paragraph indicator from the existing source cursor on seek and rewind", async () => {
+    const words = text.body.split(" ");
+    await mount(
+      {},
+      {
+        text: {
+          ...text,
+          body:
+            words.slice(0, 30).join(" ") + "\n\n" + words.slice(30).join(" "),
+        },
+      },
+    );
+    expect(host.querySelector(".reader-panel-summary").textContent).toContain(
+      "Paragraph 1/2",
+    );
+    await click(byLabel("next"));
+    expect(last().wordPosition).toBe(32);
+    expect(host.querySelector(".reader-panel-summary").textContent).toContain(
+      "Paragraph 2/2",
+    );
+    await click(byLabel("previous"));
+    expect(host.querySelector(".reader-panel-summary").textContent).toContain(
+      "Paragraph 1/2",
+    );
+  });
+  it("ignores disabled swipe but keeps the disclosure button usable", async () => {
+    await mount({ readerPanelSwipe: false });
+    const grip = host.querySelector(".reader-panel-grip");
+    for (const [type, clientY] of [
+      ["pointerdown", 500],
+      ["pointerup", 400],
+    ]) {
+      await act(async () => {
+        const event = new Event(type, { bubbles: true });
+        Object.assign(event, { clientY, pointerId: 1 });
+        grip.dispatchEvent(event);
+      });
+    }
+    await click(grip);
+    expect(state()).toContain("reader-panel-compact");
+    await click(grip);
+    expect(state()).toContain("reader-panel-expanded");
+    expect(grip.style.touchAction).toBe("pan-y");
+    expect(last().wordPosition).toBe(12);
+  });
+  it("shows synchronized target speed and delegates Complete", async () => {
+    const onFinish = vi.fn(async () => {});
+    await mount({ scrollSpeed: 240 }, { onFinish });
+    expect(host.querySelector(".reader-speed-indicator").textContent).toBe(
+      "240",
+    );
+    await range("targetWpm", 320);
+    expect(host.querySelector(".reader-speed-indicator").textContent).toBe(
+      "320",
+    );
+    await click(byLabel("finish"));
+    expect(onFinish).toHaveBeenCalledWith(
+      expect.objectContaining({ stage: "quiz", wordPosition: 12 }),
+    );
+  });
+  for (const pointerType of ["mouse", "touch"])
+    it(`isolates ${pointerType} panel swipes and handles cancellation`, async () => {
+      await mount();
+      const pointer = async (type, y) =>
+        act(async () => {
+          const event = new Event(type, { bubbles: true });
+          Object.assign(event, { clientY: y, pointerId: 1, pointerType });
+          host.querySelector(".reader-panel-grip").dispatchEvent(event);
+        });
+      await pointer("pointerdown", 500);
+      await pointer("pointerup", 400);
+      await click(host.querySelector(".reader-panel-grip"));
+      expect(state()).toContain("reader-panel-expanded");
+      await pointer("pointerdown", 400);
+      await pointer("pointerup", 500);
+      await click(host.querySelector(".reader-panel-grip"));
+      expect(state()).toContain("reader-panel-compact");
+      await pointer("pointerdown", 400);
+      await pointer("pointercancel", 500);
+      expect(state()).toContain("reader-panel-compact");
+      await pointer("pointerdown", 400);
+      await pointer("pointerup", 500);
+      expect(state()).toContain("reader-panel-hidden");
+      await click(host.querySelector(".reader-mobile-restore"));
+      expect(last().wordPosition).toBe(12);
+      expect(last().elapsed).toBe(4000);
+    });
+  for (const presentationMode of ["book", "focus"])
+    it(`retains ${presentationMode} surface and anchor through panel changes`, async () => {
+      await mount({ readingPresentation: presentationMode });
+      const surface = host.querySelector(
+        presentationMode === "book" ? ".book-view" : ".focus-view",
+      );
+      expect(surface).toBeTruthy();
+      await click(byLabel("readerPanelExpanded"));
+      await click(byLabel("readerPanelCompact"));
+      expect(surface.isConnected).toBe(true);
+      expect(last().wordPosition).toBe(12);
+      expect(last().readingPreferences.readingPresentation).toBe(
+        presentationMode,
+      );
+    });
+  it("supports all panel transitions without remount, cursor or preference changes", async () => {
+    await mount({ readingMode: "auto", scrollSpeed: 240 });
+    const surface = host.querySelector(".prompter-text");
+    expect(state()).toContain("reader-panel-compact");
+    await click(byLabel("readerPanelExpanded"));
+    expect(state()).toContain("reader-panel-expanded");
+    await click(byLabel("readerPanelCompact"));
+    expect(state()).toContain("reader-panel-compact");
+    await click(byLabel("readerPanelNavigation"));
+    expect(state()).toContain("reader-panel-navigation");
+    await click(byLabel("readerPanelNavigation"));
+    expect(state()).toContain("reader-panel-compact");
+    await click(byLabel("readerPanelHide"));
+    expect(state()).toContain("reader-panel-hidden");
+    await click(host.querySelector(".reader-mobile-restore"));
+    expect(state()).toContain("reader-panel-compact");
+    expect(document.activeElement).toBe(
+      host.querySelector(".reader-mobile-play"),
+    );
+    await click(byLabel("readerPanelExpanded"));
+    await click(byLabel("readerPanelHide"));
+    expect(state()).toContain("reader-panel-hidden");
+    await click(host.querySelector(".reader-mobile-restore"));
+    expect(host.querySelector(".prompter-text")).toBe(surface);
+    expect(last()).toMatchObject({
+      id: draft.id,
+      wordPosition: 12,
+      elapsed: 4000,
+      readingPreferences: { readingMode: "auto", scrollSpeed: 240 },
+    });
+    expect(frames.size).toBe(1);
+    expect(intervals.size).toBe(1);
+  });
+  it("closes settings with Escape from a field and restores its opener", async () => {
+    await mount();
+    const opener = byLabel("readingTools");
+    await click(opener);
+    const input = host.querySelector(".prompter-settings input");
+    input.focus();
+    await act(async () =>
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      ),
+    );
+    expect(state()).toContain("reader-panel-compact");
+    expect(document.activeElement).toBe(opener);
+  });
+  it("keeps one RAF/timer and the source anchor across 767→768→767", async () => {
+    await mount();
+    const surface = host.querySelector(".prompter-text");
+    const change = query.addEventListener.mock.calls.find(
+      (c) => c[0] === "change",
+    )[1];
+    await act(async () => {
+      query.matches = false;
+      change();
+    });
+    expect(state()).not.toContain("reader-mobile");
+    expect(byLabel("back")).toBeTruthy();
+    expect(host.querySelector(".reader-panel-toolbar")).toBeNull();
+    await act(async () => {
+      query.matches = true;
+      change();
+    });
+    expect(host.querySelector(".prompter-text")).toBe(surface);
+    expect(last().wordPosition).toBe(12);
+    expect(frames.size).toBe(1);
+    expect(intervals.size).toBe(1);
+  });
+  it("delegates WPM, Previous/Next, Play/Pause and Restart to the original handlers", async () => {
+    await mount({ readingMode: "auto" });
+    await range("targetWpm", 270);
+    await click(byLabel("next"));
+    expect(last().wordPosition).toBe(32);
+    await click(byLabel("previous"));
+    expect(last().wordPosition).toBe(12);
+    await click(byLabel("resume"));
+    await frame();
+    await frame();
+    await click(byLabel("pause"));
+    expect(last().wordPosition).toBeGreaterThan(12);
+    expect(last().elapsed).toBe(4200);
+    expect(last().readingPreferences.scrollSpeed).toBe(270);
+    await click(byLabel("restart"));
+    expect(last().wordPosition).toBe(0);
+    expect(last().elapsed).toBe(0);
+  });
+  for (const mode of [
+    "standard",
+    "auto",
+    "guided",
+    "rsvp",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+  ])
+    it(`preserves canonical range and mode ${mode} when opening panels`, async () => {
+      await mount({
+        readingMode: mode.length === 1 ? "block" : mode,
+        blockVariant: mode.length === 1 ? mode : "A",
+      });
+      const before = last();
+      const ranges = [...host.querySelectorAll(".block-active")].map((e) => [
+        e.dataset.startWord,
+        e.dataset.endWord,
+      ]);
+      await click(byLabel("readerPanelExpanded"));
+      await click(byLabel("readerPanelCompact"));
+      expect(last().wordPosition).toBe(before.wordPosition);
+      expect(last().readingPreferences).toEqual(before.readingPreferences);
+      expect(
+        [...host.querySelectorAll(".block-active")].map((e) => [
+          e.dataset.startWord,
+          e.dataset.endWord,
+        ]),
+      ).toEqual(ranges);
+    });
+});
+
+describe("Chunked Reader mobile navigation", () => {
+  for (const language of ["en", "ar"])
+    it(`globalizes a nonzero window base and retry for ${language}`, async () => {
+      const metadata = {
+        ...text,
+        id: `chunks-${language}`,
+        language,
+        body: "",
+      };
+      const writer = await new ChunkWriter(storage, metadata).begin();
+      for (let chunk = 0; chunk < 5; chunk++)
+        await writer.append(
+          Array.from({ length: 40 }, (_, i) =>
+            language === "ar"
+              ? `كَلِمَة${chunk * 40 + i}`
+              : `word${chunk * 40 + i}`,
+          ).join(" ") + "\n\n",
+        );
+      const source = writer.finish();
+      await storage.saveText(source);
+      const session = {
+        ...draft,
+        textId: source.id,
+        textSnapshot: snapshotText(source),
+        wordPosition: 90,
+        scroll: 45,
+      };
+      navigation.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      await act(async () =>
+        root.render(
+          <ChunkedReading
+            text={source}
+            draft={session}
+            settings={{ ...defaults, readingMode: "standard" }}
+            updateSettings={() => {}}
+            t={t}
+            onSave={(v) => saved.push(v)}
+            onNavigateSection={navigation}
+          />,
+        ),
+      );
+      await flush(8);
+      expect(host.querySelector(".reader-mobile")).toBeTruthy();
+      // Window covers chunks 1–3 (base 40); local cursor 50 must become 90.
+      expect(last().wordPosition).toBe(90);
+      await click(byLabel("library"));
+      expect(navigation.mock.calls[0][1]).toMatchObject({
+        textId: source.id,
+        wordPosition: 90,
+        scroll: 45,
+        elapsed: 4000,
+        textSnapshot: session.textSnapshot,
+      });
+      expect(byText("retry")).toBeTruthy();
+      await click(byText("retry"));
+      expect(navigation).toHaveBeenCalledTimes(2);
+      expect(navigation.mock.calls[1][1].wordPosition).toBe(90);
+      expect(navigation.mock.calls[1][1].textSnapshot.contentKey).toBe(
+        source.contentKey,
+      );
+      expect(frames.size).toBe(1);
+      expect(intervals.size).toBe(1);
+    });
+});
+
+describe("Fresh snapshot navigation", () => {
+  for (const section of ["dashboard", "library", "statistics", "settings"])
+    it(`saves a paused Reader before ${section}`, async () => {
+      await mount();
+      await click(byLabel("readerPanelNavigation"));
+      await click(byText(section));
+      expect(navigation).toHaveBeenCalledTimes(1);
+      expect(navigation.mock.calls[0][0]).toBe(section);
+      expect(navigation.mock.calls[0][1]).toMatchObject({
+        id: draft.id,
+        wordPosition: 12,
+        elapsed: 4000,
+        stage: "reading",
+      });
+    });
+  it("pauses active reading, blocks repeated clicks/playback and retries a failed save", async () => {
+    let resolve;
+    navigation
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolve = r;
+          }),
+      )
+      .mockResolvedValue(true);
+    await mount({ readingMode: "auto", scrollSpeed: 240 });
+    await click(byLabel("resume"));
+    await frame();
+    await frame();
+    await click(byLabel("library"));
+    await click(byLabel("library"));
+    expect(navigation).toHaveBeenCalledTimes(1);
+    expect(byLabel("resume").disabled).toBe(true);
+    const captured = navigation.mock.calls[0][1];
+    expect(captured.wordPosition).toBeGreaterThan(12);
+    expect(captured.elapsed).toBe(4200);
+    expect(host.querySelector(".footer-resizer").hasAttribute("inert")).toBe(
+      true,
+    );
+    await act(async () => {
+      for (const key of [" ", "Home", "ArrowRight", "ArrowUp"])
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            code: key === " " ? "Space" : key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+    });
+    await frame(1000);
+    expect(navigation.mock.calls[0][1]).toEqual(captured);
+    await act(async () => resolve(false));
+    expect(host.querySelector('[role="alert"]').textContent).toContain(
+      t("readerSaveError"),
+    );
+    await click(byText("retry"));
+    expect(navigation).toHaveBeenCalledTimes(2);
+    expect(navigation.mock.calls[1][1]).toMatchObject({
+      wordPosition: captured.wordPosition,
+      elapsed: captured.elapsed,
+    });
+    expect(byLabel("resume")).toBeTruthy();
+  });
+  it("shows a retry action even with the panel hidden", async () => {
+    navigation.mockRejectedValueOnce(new Error("disk")).mockResolvedValue(true);
+    await mount();
+    await click(byLabel("readerPanelHide"));
+    await click(byLabel("library"));
+    expect(state()).toContain("reader-panel-hidden");
+    expect(byText("retry")).toBeTruthy();
+    await click(byText("retry"));
+    expect(navigation).toHaveBeenCalledTimes(2);
+  });
+});
+
+async function mountApp() {
+  await storage.saveText(text);
+  await storage.saveSettings({
+    ...defaults,
+    uiLanguage: "en",
+    readingLanguage: "en",
+    readingMode: "auto",
+  });
+  await storage.saveReadingDraft({
+    ...draft,
+    readingPreferences: { ...defaults, readingMode: "auto", scrollSpeed: 270 },
+  });
+  history.replaceState(null, "", "#reading");
+  await act(async () => root.render(<App />));
+  await flush(12);
+  expect(host.querySelector(".reader-mobile")).toBeTruthy();
+}
+describe("App serialized navigation and Resume", () => {
+  it("persists swipe preference through Reader unmount and restores it without closing Expanded", async () => {
+    await mountApp();
+    await click(host.querySelector(".reader-panel-grip"));
+    await click(host.querySelector(".reader-swipe-setting input"));
+    await flush();
+    expect(state()).toContain("reader-panel-expanded");
+    expect((await storage.settings()).readerPanelSwipe).toBe(false);
+    await click(byLabel("library"));
+    await flush(8);
+    await click(host.querySelector(".mobile-current-document"));
+    await flush();
+    await click(host.querySelector(".reader-panel-grip"));
+    expect(host.querySelector(".reader-swipe-setting input").checked).toBe(
+      false,
+    );
+    expect(host.querySelector(".reader-panel-grip").style.touchAction).toBe(
+      "pan-y",
+    );
+  });
+  for (const section of ["dashboard", "statistics", "settings"])
+    it(`persists the same attempt before opening ${section}`, async () => {
+      await mountApp();
+      const readerIntervals = [...intervals.keys()];
+      await click(byLabel("readerPanelNavigation"));
+      await click(byText(section));
+      await flush(8);
+      expect(location.hash).toBe(`#${section}`);
+      expect(host.querySelector(".reader-mobile")).toBeNull();
+      expect(await storage.draft()).toMatchObject({
+        id: draft.id,
+        textId: text.id,
+        stage: "reading",
+        wordPosition: 12,
+        elapsed: 4000,
+      });
+      expect(await storage.db.sessions.count()).toBe(0);
+      expect(frames.size).toBe(0);
+      // Overview/Statistics mount Goals, which owns a separate minute clock.
+      for (const id of readerIntervals) expect(intervals.has(id)).toBe(false);
+    });
+  it("survives autosave and restores the same paused attempt from Library", async () => {
+    await mountApp();
+    await click(byLabel("resume"));
+    await frame();
+    await frame();
+    await click(byLabel("library"));
+    await flush(8);
+    expect(location.hash).toBe("#library");
+    const persisted = await storage.draft();
+    expect(persisted.id).toBe(draft.id);
+    expect(persisted.wordPosition).toBeGreaterThan(12);
+    expect(await storage.db.sessions.count()).toBe(0);
+    await click(host.querySelector(".mobile-current-document"));
+    await flush();
+    expect(byLabel("resume")).toBeTruthy();
+    expect(byLabel("pause")).toBeUndefined();
+    expect((await storage.draft()).id).toBe(draft.id);
+    expect((await storage.draft()).wordPosition).toBeCloseTo(
+      persisted.wordPosition,
+      6,
+    );
+    expect((await storage.draft()).elapsed).toBe(persisted.elapsed);
+    expect(
+      host.querySelector('input[aria-label="' + t("targetWpm") + '"]').value,
+    ).toBe("270");
+  });
+  it("keeps the route on write failure and allows a successful retry", async () => {
+    await mountApp();
+    const failure = vi
+      .spyOn(storage, "saveReadingDraft")
+      .mockRejectedValue(new Error("quota"));
+    await click(byLabel("library"));
+    await flush();
+    expect(location.hash).toBe("#reading");
+    expect(host.querySelector(".reader-navigation-error")).toBeTruthy();
+    expect(byLabel("resume")).toBeTruthy();
+    failure.mockRestore();
+    await click(byText("retry"));
+    await flush(8);
+    expect(location.hash).toBe("#library");
+    expect((await storage.draft()).wordPosition).toBe(12);
+  });
+  it("waits for writes, tolerates concurrent autosave and does not override a later browser route", async () => {
+    await mountApp();
+    let release;
+    const gate = new Promise((r) => {
+      release = r;
+    });
+    const original = storage.saveReadingDraft.bind(storage);
+    vi.spyOn(storage, "saveReadingDraft").mockImplementation(
+      async (...args) => {
+        await gate;
+        return original(...args);
+      },
+    );
+    await click(byLabel("library"));
+    await act(async () => {
+      [...intervals.values()].forEach((fn) => fn());
+    });
+    expect(location.hash).toBe("#reading");
+    await act(async () => {
+      location.hash = "#settings";
+    });
+    await flush();
+    await act(async () => release());
+    await flush(8);
+    expect(location.hash).toBe("#settings");
+    expect((await storage.draft()).id).toBe(draft.id);
+    expect(await storage.db.sessions.count()).toBe(0);
+  });
+});
