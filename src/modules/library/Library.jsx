@@ -1,3 +1,4 @@
+import MobileNativeSelect from "../../components/MobileNativeSelect";
 import { storage } from "../../services/storage";
 import { textMetrics } from "../../core/content";
 import React, { useRef, useState, useEffect } from "react";
@@ -12,7 +13,6 @@ import {
   Tabs,
   ProgressBar,
   Input,
-  Select,
   TextCard,
   EmptyState,
   Dropdown,
@@ -140,7 +140,8 @@ export default function Library({
   function renderFilters() {
     return (
       <>
-        <Select
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("readingLanguage")}
           value={language}
           onChange={(e) => setLanguage(e.target.value)}
@@ -151,8 +152,9 @@ export default function Library({
               {t("language" + key)}
             </option>
           ))}
-        </Select>
-        <Select
+        </MobileNativeSelect>
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("allDifficulties")}
           value={difficulty}
           onChange={(e) => setDifficulty(e.target.value)}
@@ -163,8 +165,9 @@ export default function Library({
               {t(k)}
             </option>
           ))}
-        </Select>
-        <Select
+        </MobileNativeSelect>
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("allCategories")}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
@@ -175,7 +178,7 @@ export default function Library({
               {t(k)}
             </option>
           ))}
-        </Select>
+        </MobileNativeSelect>
       </>
     );
   }

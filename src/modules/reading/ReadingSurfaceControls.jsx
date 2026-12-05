@@ -1,4 +1,5 @@
 import ReaderColorField from "./ReaderColorPicker";
+import MobileNativeSelect from "../../components/MobileNativeSelect";
 import { formatNumber } from "../../services/localization";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Button, Select } from "../../components/ui";
@@ -15,7 +16,13 @@ export default function ReadingSurfaceControls({
   documentOverride,
   onOverrideChange,
   onSaveDefault,
+  mobileNativeSelections = false,
 }) {
+  // Explicit opt-in on Settings only; existing Reader selections keep their context.
+  const Selection = mobileNativeSelections ? MobileNativeSelect : Select;
+  const selectionProps = mobileNativeSelections
+    ? { closeLabel: t("close") }
+    : {};
   const sample = useRef(null),
     [contrast, setContrast] = useState(21);
   useLayoutEffect(() => {
@@ -45,7 +52,8 @@ export default function ReadingSurfaceControls({
           {t("surfaceDocumentOverride")}
         </label>
       )}
-      <Select
+      <Selection
+        {...selectionProps}
         label={t("readingSurface")}
         aria-label={t("readingSurface")}
         value={settings.readingSurface}
@@ -57,7 +65,7 @@ export default function ReadingSurfaceControls({
             {t("surface" + k)}
           </option>
         ))}
-      </Select>
+      </Selection>
       {settings.readingSurface === "custom" && (
         <ReaderColorField
           label={t("surfaceCustomColor")}
@@ -67,7 +75,8 @@ export default function ReadingSurfaceControls({
           onChange={(color) => updateSettings({ readingSurfaceColor: color })}
         />
       )}
-      <Select
+      <Selection
+        {...selectionProps}
         label={t("readingTextMode")}
         aria-label={t("readingTextMode")}
         value={settings.readingTextMode}
@@ -79,7 +88,7 @@ export default function ReadingSurfaceControls({
             {t("surfaceText" + k)}
           </option>
         ))}
-      </Select>
+      </Selection>
       {settings.readingTextMode === "custom" && (
         <ReaderColorField
           label={t("surfaceCustomText")}

@@ -1,3 +1,4 @@
+import ReaderRange from "./ReaderRange";
 import React, { useId } from "react";
 import { Check } from "lucide-react";
 import { Select } from "../../components/ui";
@@ -108,7 +109,7 @@ export default function BlockControls({ prefs, updateSettings, t }) {
   const range = (key, min, max, step = 1) => (
     <label className="block-range">
       {t(key)} <output>{prefs[key]}</output>
-      <input
+      <ReaderRange
         type="range"
         aria-label={t(key)}
         min={min}

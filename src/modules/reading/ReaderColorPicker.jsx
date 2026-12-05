@@ -1,3 +1,4 @@
+import ReaderRange from "./ReaderRange";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { ReaderSelectionContext } from "./ReaderSelection";
 import { Modal } from "../../components/ui";
@@ -119,7 +120,7 @@ function Picker({ value, onChange, onClose, label, t }) {
               {i === 0 ? "°" : "%"}
             </output>
           </span>
-          <input
+          <ReaderRange
             type="range"
             aria-label={t(key)}
             min={0}

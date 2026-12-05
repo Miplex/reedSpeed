@@ -1,3 +1,4 @@
+import MobileNativeSelect from "../components/MobileNativeSelect";
 import { leaveQuiz, quizStarted } from "../core/quiz";
 import { prepareReadingDocument } from "../services/readerDocument";
 import { pickReadingPreferences } from "../core/prompter";
@@ -625,7 +626,8 @@ export default function App() {
                 readspeed<span>.</span>
               </a>
               <div className="topbar-actions">
-                <select
+                <MobileNativeSelect
+                  closeLabel={t("close")}
                   className="language-chip interface-language-select"
                   aria-label={t("uiLanguage")}
                   title={t("uiLanguage")}
@@ -639,7 +641,7 @@ export default function App() {
                       {t("language" + language)}
                     </option>
                   ))}
-                </select>
+                </MobileNativeSelect>
                 <span className="vertical-line" />
                 <IconButton
                   label={t("theme")}

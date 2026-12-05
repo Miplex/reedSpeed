@@ -1,3 +1,4 @@
+import MobileNativeSelect from "../../components/MobileNativeSelect";
 import { formatNumber } from "../../services/localization";
 import React, { useState, useEffect } from "react";
 import { Target, Check, Pencil } from "lucide-react";
@@ -5,7 +6,6 @@ import {
   Button,
   Card,
   Modal,
-  Select,
   Input,
   ProgressBar,
   EmptyState,
@@ -61,7 +61,8 @@ export function GoalEditor({
   return (
     <Modal title={t("readingGoals")} closeLabel={t("close")} onClose={onClose}>
       <form className="stack-form" onSubmit={submit}>
-        <Select
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("goalPeriod")}
           value={period}
           onChange={(e) => changePeriod(e.target.value)}
@@ -71,8 +72,9 @@ export function GoalEditor({
               {t(k)}
             </option>
           ))}
-        </Select>
-        <Select
+        </MobileNativeSelect>
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("goalMetric")}
           value={metric}
           onChange={(e) => setMetric(e.target.value)}
@@ -82,7 +84,7 @@ export function GoalEditor({
               {t(k)}
             </option>
           ))}
-        </Select>
+        </MobileNativeSelect>
         <label className="select-label">
           <span>{t("goalTarget")}</span>
           <Input

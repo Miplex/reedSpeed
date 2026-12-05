@@ -1,3 +1,7 @@
+import Settings from "../src/modules/settings/Settings";
+import MobileNativeSelect from "../src/components/MobileNativeSelect";
+import { Select } from "../src/components/ui";
+import ReaderRange, { rangeValueAt } from "../src/modules/reading/ReaderRange";
 import ReaderColorField, {
   hexToHsv,
   hsvToHex,
@@ -210,16 +214,43 @@ describe("Mobile Reader UI and existing playback", () => {
         `.prompter-settings input[aria-label="${t(key)}"]`,
       );
       expect(input).toBeTruthy();
-      await act(async () => {
-        const e = new Event("pointerdown", { bubbles: true });
-        Object.assign(e, { pointerType: "touch", pointerId: 1 });
-        input.dispatchEvent(e);
-      });
+      const rect = input.getBoundingClientRect();
+      const x =
+        rect.left +
+        9 +
+        ((Number(input.value) - Number(input.min)) /
+          (Number(input.max) - Number(input.min))) *
+          (rect.width - 18);
+      const fire = async (type, clientX) =>
+        act(async () => {
+          const e = new Event(type, { bubbles: true, cancelable: true });
+          Object.assign(e, {
+            pointerType: "touch",
+            pointerId: 1,
+            button: 0,
+            clientX,
+            clientY: rect.top + rect.height / 2,
+          });
+          input.parentElement.dispatchEvent(e);
+        });
+      await fire("pointerdown", rect.right - 5);
+      expect(host.querySelector(".reader-live-preview")).toBeNull();
+      await fire("pointerup", rect.right - 5);
+      await fire("pointerdown", x);
+      expect(host.querySelector(".reader-live-preview")).toBeNull();
+      const moved =
+        x +
+        ((Number(input.value) - Number(input.min)) /
+          (Number(input.max) - Number(input.min)) >
+        0.5
+          ? -150
+          : 150);
+      await fire("pointermove", moved);
       expect(host.querySelector(".reader-live-preview")).toBeTruthy();
       expect(
         input.closest("label").classList.contains("reader-preview-active"),
       ).toBe(true);
-      await act(async () => window.dispatchEvent(new Event("pointerup")));
+      await fire("pointerup", moved);
       await act(async () => new Promise((r) => setTimeout(r, 220)));
       expect(host.querySelector(".reader-live-preview")).toBeNull();
       expect(host.querySelector(".prompter-text")).toBe(surface);
@@ -234,6 +265,8 @@ describe("Mobile Reader UI and existing playback", () => {
         new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
       ),
     );
+    expect(host.querySelector(".reader-live-preview")).toBeNull();
+    await range("fontSize", Number(input.value) + 1);
     expect(host.querySelector(".reader-live-preview")).toBeTruthy();
     await click(host.querySelector(".reader-panel-grip"));
     expect(host.querySelector(".reader-live-preview")).toBeNull();
@@ -893,5 +926,218 @@ describe("App serialized navigation and Resume", () => {
     expect(location.hash).toBe("#settings");
     expect((await storage.draft()).id).toBe(draft.id);
     expect(await storage.db.sessions.count()).toBe(0);
+  });
+});
+
+describe("Thumb-only ReaderRange", () => {
+  const event = async (type, x, y = 300, pointerType = "touch") =>
+    act(async () => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(e, {
+        clientX: x,
+        clientY: y,
+        pointerId: 1,
+        pointerType,
+        button: 0,
+      });
+      host.querySelector(".reader-range").dispatchEvent(e);
+    });
+  async function slider(disabled = false) {
+    const changes = vi.fn();
+    function Controlled() {
+      const [v, set] = React.useState(50);
+      return (
+        <ReaderSelectionContext.Provider value={{ closeLabel: t("close") }}>
+          <ReaderRange
+            type="range"
+            aria-label={t("targetWpm")}
+            min={0}
+            max={100}
+            step={1}
+            value={v}
+            disabled={disabled}
+            onChange={(e) => {
+              set(Number(e.target.value));
+              changes(Number(e.target.value));
+            }}
+          />
+        </ReaderSelectionContext.Provider>
+      );
+    }
+    await act(async () => root.render(<Controlled />));
+    return changes;
+  }
+  for (const pointer of ["touch", "mouse", "pen"])
+    it(`ignores track, drags thumb both ways and stops on cancel: ${pointer}`, async () => {
+      const changed = await slider();
+      await event("pointerdown", 100, 300, pointer);
+      await event("pointermove", 500, 300, pointer);
+      await event("pointerup", 500, 300, pointer);
+      expect(changed).not.toHaveBeenCalled();
+      await event("pointerdown", 320, 300, pointer);
+      await event("pointermove", 500, 300, pointer);
+      expect(changed).toHaveBeenLastCalledWith(79);
+      await event("pointermove", 100, 300, pointer);
+      expect(changed).toHaveBeenLastCalledWith(15);
+      await event("pointercancel", 100, 300, pointer);
+      await event("pointermove", 600, 300, pointer);
+      expect(changed).toHaveBeenCalledTimes(2);
+    });
+  it("does not turn a vertical panel swipe into a value change", async () => {
+    const changed = await slider();
+    await event("pointerdown", 320);
+    await event("pointermove", 322, 350);
+    await event("pointermove", 500, 350);
+    expect(changed).not.toHaveBeenCalled();
+  });
+  it("ignores disabled thumb", async () => {
+    const changed = await slider(true);
+    await event("pointerdown", 320);
+    await event("pointermove", 500);
+    expect(changed).not.toHaveBeenCalled();
+  });
+  it("keeps step precision, bounds and RTL mapping", () => {
+    const rect = { left: 0, width: 118 };
+    expect(rangeValueAt(59, rect, 0, 1, 0.05)).toBe(0.5);
+    expect(rangeValueAt(34, rect, 0, 100, 1, true)).toBe(75);
+    expect(rangeValueAt(-100, rect, 0, 100, 1)).toBe(0);
+    expect(rangeValueAt(999, rect, 0, 100, 1)).toBe(100);
+  });
+  it("keeps desktop native input without a pointer adapter", async () => {
+    await act(async () =>
+      root.render(
+        <ReaderRange
+          type="range"
+          min={1}
+          max={10}
+          step={1}
+          value={5}
+          onChange={() => {}}
+        />,
+      ),
+    );
+    expect(host.querySelector(".reader-range")).toBeNull();
+    expect(host.querySelector("input").type).toBe("range");
+  });
+});
+
+describe("Selective native language replacement", () => {
+  it("replaces only the opted-in control and reuses original callbacks", async () => {
+    const changed = vi.fn();
+    await act(async () =>
+      root.render(
+        <>
+          <MobileNativeSelect
+            label={t("uiLanguage")}
+            closeLabel={t("close")}
+            value="ru"
+            onChange={changed}
+          >
+            <option value="ru">{t("languageru")}</option>
+            <option value="en">{t("languageen")}</option>
+          </MobileNativeSelect>
+          <Select label={t("theme")} value="light" onChange={() => {}}>
+            <option value="light">{t("light")}</option>
+          </Select>
+        </>,
+      ),
+    );
+    expect(host.querySelectorAll("select").length).toBe(1);
+    const trigger = host.querySelector('[role="combobox"]');
+    await click(trigger);
+    await click(
+      [...host.querySelectorAll('[role="option"]')].find(
+        (e) => e.textContent === t("languageen"),
+      ),
+    );
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(changed).toHaveBeenCalledWith(
+      expect.objectContaining({ target: { value: "en" } }),
+    );
+    expect(document.activeElement).toBe(trigger);
+  });
+  it("preserves desktop select markup and class", async () => {
+    query.matches = false;
+    await act(async () =>
+      root.render(
+        <MobileNativeSelect
+          aria-label={t("uiLanguage")}
+          closeLabel={t("close")}
+          className="interface-language-select"
+          value="ru"
+          onChange={() => {}}
+        >
+          <option value="ru">{t("languageru")}</option>
+        </MobileNativeSelect>,
+      ),
+    );
+    expect(host.firstElementChild.tagName).toBe("SELECT");
+    expect(host.firstElementChild.className).toBe("interface-language-select");
+    expect(host.querySelector("dialog")).toBeNull();
+  });
+  it("keeps cancellation from writing a setting", async () => {
+    const changed = vi.fn();
+    await act(async () =>
+      root.render(
+        <MobileNativeSelect
+          label={t("uiLanguage")}
+          closeLabel={t("close")}
+          value="ru"
+          onChange={changed}
+        >
+          <option value="ru">{t("languageru")}</option>
+        </MobileNativeSelect>,
+      ),
+    );
+    await click(host.querySelector('[role="combobox"]'));
+    await act(async () =>
+      host
+        .querySelector("dialog")
+        .dispatchEvent(
+          new Event("cancel", { bubbles: true, cancelable: true }),
+        ),
+    );
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe("Settings native selection follow-up", () => {
+  async function renderSettings(changed) {
+    await act(async () =>
+      root.render(
+        <Settings settings={defaults} updateSettings={changed} t={t} />,
+      ),
+    );
+  }
+  it("uses the themed mobile theme menu and preserves numeric settings callbacks", async () => {
+    const changed = vi.fn();
+    await renderSettings(changed);
+    expect(host.querySelectorAll("select")).toHaveLength(0);
+    const trigger = (label) =>
+      host.querySelector(`[role="combobox"][aria-label="${t(label)}"]`);
+    await click(trigger("theme"));
+    await click(
+      [...host.querySelectorAll('[role="option"]')].find(
+        (e) => e.textContent === t("dark"),
+      ),
+    );
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(changed).toHaveBeenLastCalledWith({ theme: "dark" });
+    await click(trigger("fontSize"));
+    await click(
+      [...host.querySelectorAll('[role="option"]')].find(
+        (e) => e.textContent === "24",
+      ),
+    );
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(changed).toHaveBeenLastCalledWith({ fontSize: 24 });
+  });
+  it("preserves all eight native Settings selects on desktop", async () => {
+    query.matches = false;
+    await renderSettings(vi.fn());
+    expect(host.querySelectorAll("select")).toHaveLength(8);
+    expect(host.querySelector(".mobile-native-selection")).toBeNull();
+    expect(host.querySelector('[role="combobox"]')).toBeNull();
   });
 });

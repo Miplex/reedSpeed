@@ -1,3 +1,4 @@
+import ReaderRange from "./ReaderRange";
 import useLivePreview from "./useLivePreview";
 import { ReaderSelectionContext } from "./ReaderSelection";
 import { formatNumber } from "../../services/localization";
@@ -946,7 +947,7 @@ export default function Reading({
       <span>
         {t(key)} <output>{formatNumber(prefs[key], t)}</output>
       </span>
-      <input
+      <ReaderRange
         type="range"
         aria-label={t(key)}
         min={min}
@@ -977,11 +978,13 @@ export default function Reading({
   };
   return (
     <ReaderSelectionContext.Provider
-      value={isMobile ? { closeLabel: t("close") } : null}
+      value={
+        isMobile ? { closeLabel: t("close"), rangePreview: livePreview } : null
+      }
     >
       <div
         ref={root}
-        className={`reading-mode prompter ${isMobile ? `reader-mobile reader-panel-${mobileState} ` : ""}${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
+        className={`reading-mode prompter ${isMobile ? `reader-mobile reader-selection-scope reader-panel-${mobileState} ` : ""}${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
         aria-busy={isMobile ? navigationBusy : undefined}
         onKeyDownCapture={isMobile ? mobilePanelKey : undefined}
         onPointerMove={(e) => {
@@ -1985,7 +1988,7 @@ export default function Reading({
                 {t("targetWpm")}{" "}
                 <output>{formatNumber(prefs.scrollSpeed, t)}</output>
               </span>
-              <input
+              <ReaderRange
                 type="range"
                 aria-label={t("targetWpm")}
                 min="50"

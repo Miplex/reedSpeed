@@ -1,0 +1,22 @@
+[
+  {
+    "scopes": 0,
+    "selects": 9,
+    "width": 768
+  },
+  {
+    "scopes": 0,
+    "selects": 9,
+    "width": 1024
+  },
+  {
+    "scopes": 0,
+    "selects": 9,
+    "width": 1280
+  },
+  {
+    "scopes": 0,
+    "selects": 9,
+    "width": 1440
+  }
+]

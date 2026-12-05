@@ -622,7 +622,7 @@
 /* Unified Reader dialogs; native selects elsewhere retain their original UI. */
 @media (max-width: 767px) {
   .reader-mobile .prompter-settings,
-  .reader-mobile .reader-selection-dialog,
+  .reader-selection-scope .reader-selection-dialog,
   .reader-mobile .modal {
     --text: var(--reading-control-text);
     --muted: var(--reading-muted);
@@ -639,7 +639,7 @@
     backdrop-filter: blur(28px) saturate(125%);
     box-shadow: 0 12px 40px #00000026;
   }
-  .reader-mobile .reader-selection-trigger {
+  .reader-selection-scope .reader-selection-trigger {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -655,14 +655,14 @@
     font: inherit;
     font-size: 16px;
   }
-  .reader-mobile .reader-selection-trigger > span:first-child {
+  .reader-selection-scope .reader-selection-trigger > span:first-child {
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .reader-mobile .reader-selection-trigger:disabled {
+  .reader-selection-scope .reader-selection-trigger:disabled {
     opacity: 0.45;
   }
-  .reader-mobile .reader-selection-dialog {
+  .reader-selection-scope .reader-selection-dialog {
     width: min(440px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
     max-height: calc(
@@ -672,11 +672,11 @@
     overflow: hidden;
     animation: readerDialogIn 0.14s ease-out;
   }
-  .reader-mobile .reader-selection-dialog[open] {
+  .reader-selection-scope .reader-selection-dialog[open] {
     display: flex;
     flex-direction: column;
   }
-  .reader-mobile .reader-selection-dialog header {
+  .reader-selection-scope .reader-selection-dialog header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -684,24 +684,24 @@
     padding: 16px 20px;
     flex-shrink: 0;
   }
-  .reader-mobile .reader-selection-dialog h2 {
+  .reader-selection-scope .reader-selection-dialog h2 {
     font-size: 18px;
     margin: 0;
     line-height: 1.5;
   }
-  .reader-mobile .reader-selection-dialog .icon-button {
+  .reader-selection-scope .reader-selection-dialog .icon-button {
     color: inherit;
     min-width: 44px;
     min-height: 44px;
     font-size: 26px;
   }
-  .reader-mobile .reader-selection-options {
+  .reader-selection-scope .reader-selection-options {
     overflow: auto;
     overscroll-behavior: contain;
     padding: 0 12px 12px;
     min-height: 0;
   }
-  .reader-mobile .reader-selection-options > button {
+  .reader-selection-scope .reader-selection-options > button {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -718,11 +718,14 @@
     font-size: 16px;
     line-height: 1.5;
   }
-  .reader-mobile .reader-selection-options > button > span:first-child {
+  .reader-selection-scope
+    .reader-selection-options
+    > button
+    > span:first-child {
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .reader-mobile .reader-selection-options [aria-selected="true"] {
+  .reader-selection-scope .reader-selection-options [aria-selected="true"] {
     background: color-mix(
       in srgb,
       var(--reading-control-text) 10%,
@@ -734,17 +737,17 @@
       transparent
     );
   }
-  .reader-mobile .reader-selection-options > button:disabled {
+  .reader-selection-scope .reader-selection-options > button:disabled {
     opacity: 0.6;
   }
-  .reader-mobile .reader-selection-indicator {
+  .reader-selection-scope .reader-selection-indicator {
     width: 22px;
     height: 22px;
     border: 1.5px solid var(--reading-muted);
     border-radius: 50%;
     flex-shrink: 0;
   }
-  .reader-mobile [aria-selected="true"] .reader-selection-indicator {
+  .reader-selection-scope [aria-selected="true"] .reader-selection-indicator {
     border-color: var(--reading-control-text);
     background: radial-gradient(
       circle,
@@ -757,10 +760,10 @@
     accent-color: var(--reading-control-text);
     color-scheme: inherit;
   }
-  .reader-mobile .reader-selection-dialog::backdrop {
+  .reader-selection-scope .reader-selection-dialog::backdrop {
     background: #00000055;
   }
-  .reader-mobile .reader-selection-dialog.is-closing {
+  .reader-selection-scope .reader-selection-dialog.is-closing {
     animation: readerDialogOut 0.14s ease-in forwards;
   }
   @keyframes readerDialogIn {
@@ -780,7 +783,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .reader-mobile .reader-selection-dialog {
+    .reader-selection-scope .reader-selection-dialog {
       animation: none;
     }
   }
@@ -788,7 +791,7 @@
 
 @media (max-width: 767px) {
   .reader-mobile .prompter-settings :focus-visible,
-  .reader-mobile .reader-selection-dialog :focus-visible {
+  .reader-selection-scope .reader-selection-dialog :focus-visible {
     outline-color: var(--reading-control-text);
   }
   .reader-mobile .modal {
@@ -1044,5 +1047,133 @@
     .reader-mobile .reader-section-navigation > button svg {
       transition: none;
     }
+  }
+}
+@media (max-width: 767px) {
+  .reader-mobile .reader-range {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    touch-action: pan-y;
+  }
+  .reader-mobile .reader-range input[type="range"] {
+    pointer-events: none;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-sizing: border-box;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    color: var(--reading-text);
+  }
+  .reader-mobile
+    .reader-range
+    input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border: 1px solid var(--reading-divider);
+    border-radius: 999px;
+    background: color-mix(
+      in srgb,
+      var(--reading-control-text) 15%,
+      var(--reading-control-background)
+    );
+  }
+  .reader-mobile .reader-range input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--reading-control-text);
+  }
+  .reader-mobile .reader-range input[type="range"]::-moz-range-track {
+    height: 4px;
+    border: 1px solid var(--reading-divider);
+    border-radius: 999px;
+    background: color-mix(
+      in srgb,
+      var(--reading-control-text) 15%,
+      var(--reading-control-background)
+    );
+  }
+  .reader-mobile .reader-range input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--reading-control-text);
+  }
+  .reader-mobile .reader-range input:disabled {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 767px) {
+  .reader-mobile .reader-range {
+    --reader-range-direction: to right;
+  }
+  .reader-mobile .reader-range:dir(rtl) {
+    --reader-range-direction: to left;
+  }
+  .reader-mobile
+    .reader-range
+    input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(
+      var(--reader-range-direction),
+      var(--reading-control-text) 0 var(--reader-range-fill),
+      var(--reading-control-background) var(--reader-range-fill) 100%
+    );
+  }
+  .reader-mobile .reader-range input[type="range"]::-moz-range-track {
+    background: linear-gradient(
+      var(--reader-range-direction),
+      var(--reading-control-text) 0 var(--reader-range-fill),
+      var(--reading-control-background) var(--reader-range-fill) 100%
+    );
+  }
+  .reader-mobile .reader-range input[type="range"]::-moz-range-progress {
+    background: transparent;
+  }
+}
+
+@media (max-width: 767px) {
+  .reader-mobile
+    .reader-range
+    input[type="range"]::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+  }
+  .reader-mobile .reader-range input[type="range"]::-webkit-slider-thumb {
+    box-sizing: border-box;
+  }
+}
+
+/* Only explicitly opted-in native language selectors use this scope. */
+@media (max-width: 767px) {
+  .mobile-native-selection {
+    --reading-control-background: var(--surface);
+    --reading-control-text: var(--text);
+    --reading-muted: var(--muted);
+    --reading-divider: var(--border);
+  }
+  .mobile-native-selection:not(.without-label) {
+    display: block;
+    min-width: 0;
+  }
+  .mobile-native-selection.without-label,
+  .mobile-native-selection.without-label > .reader-selection {
+    display: contents;
+  }
+  .mobile-native-selection .reader-selection-trigger {
+    color: var(--text);
+    background: var(--surface);
+  }
+  .mobile-native-selection .reader-selection-dialog :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }

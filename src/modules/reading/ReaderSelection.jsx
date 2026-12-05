@@ -56,11 +56,12 @@ export function ReaderSelection({
   }
   return (
     <div className="select-label reader-selection">
-      {label && <span>{label}</span>}
+      {label && !config.hideLabel && <span>{label}</span>}
       <button
         ref={trigger}
         type="button"
-        className="reader-selection-trigger"
+        className={`reader-selection-trigger ${props.className || ""}`}
+        title={props.title}
         role="combobox"
         aria-label={props["aria-label"] || label}
         aria-expanded={open}

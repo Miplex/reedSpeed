@@ -1,3 +1,4 @@
+import MobileNativeSelect from "../../components/MobileNativeSelect";
 import ReadingSurfaceControls from "../reading/ReadingSurfaceControls";
 import Appearance from "../reading/Appearance";
 import React, { useRef } from "react";
@@ -9,7 +10,7 @@ import {
   Monitor,
   Type,
 } from "lucide-react";
-import { Button, Card, Select } from "../../components/ui";
+import { Button, Card } from "../../components/ui";
 import { languages, formatNumber } from "../../services/localization";
 export default function Settings({
   settings,
@@ -21,25 +22,28 @@ export default function Settings({
   install,
 }) {
   const file = useRef();
-  const select = (key, options) => (
-    <Select
-      label={t(key)}
-      value={settings[key]}
-      onChange={(e) =>
-        updateSettings({
-          [key]: ["fontSize", "lineHeight", "textWidth"].includes(key)
-            ? +e.target.value
-            : e.target.value,
-        })
-      }
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </Select>
-  );
+  const select = (key, options) => {
+    return (
+      <MobileNativeSelect
+        closeLabel={t("close")}
+        label={t(key)}
+        value={settings[key]}
+        onChange={(e) =>
+          updateSettings({
+            [key]: ["fontSize", "lineHeight", "textWidth"].includes(key)
+              ? +e.target.value
+              : e.target.value,
+          })
+        }
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </MobileNativeSelect>
+    );
+  };
   const options = (keys) => keys.map((key) => ({ value: key, label: t(key) }));
   return (
     <>
@@ -139,6 +143,7 @@ export default function Settings({
             </div>
             <div className={`reading-palette ${settings.background}`}>
               <ReadingSurfaceControls
+                mobileNativeSelections
                 settings={settings}
                 updateSettings={updateSettings}
                 t={t}

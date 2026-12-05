@@ -61,33 +61,23 @@ export default function useLivePreview(enabled, panel) {
   }, [enabled]);
   return {
     preview,
+    beginRange: (node) => {
+      if (enabled && panel && node?.closest(".prompter-settings"))
+        pointer.current = true;
+    },
+    changeRange: (node) => {
+      if (node?.closest(".prompter-settings")) start({ target: node });
+    },
+    endRange: () => {
+      pointer.current = false;
+      end();
+    },
     handlers: {
-      onPointerDownCapture: (e) => {
-        if (e.target.type === "range") pointer.current = true;
-        start(e);
-      },
       onPointerUpCapture: () => end(),
       onPointerCancelCapture: () => end(),
       onInputCapture: (e) => {
         start(e);
         if (!pointer.current) end(700);
-      },
-      onKeyDownCapture: (e) => {
-        if (
-          [
-            "ArrowLeft",
-            "ArrowRight",
-            "ArrowUp",
-            "ArrowDown",
-            "Home",
-            "End",
-            "PageUp",
-            "PageDown",
-          ].includes(e.key)
-        ) {
-          start(e);
-          if (!pointer.current) end(700);
-        }
       },
       onBlurCapture: () => end(),
     },

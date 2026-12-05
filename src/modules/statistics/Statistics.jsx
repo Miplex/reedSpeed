@@ -1,3 +1,4 @@
+import MobileNativeSelect from "../../components/MobileNativeSelect";
 import { filterSessions } from "../../core/history";
 import Goals from "../goals/Goals";
 import React, { useState, useEffect } from "react";
@@ -9,7 +10,7 @@ import {
   Clock,
   AlignLeft,
 } from "lucide-react";
-import { Card, Tabs, EmptyState, Button, Select } from "../../components/ui";
+import { Card, Tabs, EmptyState, Button } from "../../components/ui";
 import { Metric } from "../dashboard/Dashboard";
 import ProgressChart from "../../components/Chart";
 import { languages } from "../../services/localization";
@@ -63,7 +64,8 @@ export default function Statistics({
             label: t(k === "all" ? "allTime" : `days${k}`),
           }))}
         />
-        <Select
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("readingLanguage")}
           value={language}
           onChange={(e) => {
@@ -76,8 +78,9 @@ export default function Statistics({
               {t("language" + key)}
             </option>
           ))}
-        </Select>
-        <Select
+        </MobileNativeSelect>
+        <MobileNativeSelect
+          closeLabel={t("close")}
           label={t("historyText")}
           value={textId}
           onChange={(e) => setTextId(e.target.value)}
@@ -94,7 +97,7 @@ export default function Statistics({
               {title}
             </option>
           ))}
-        </Select>
+        </MobileNativeSelect>
       </div>
       <p className="small muted language-note">{t("languageNote")}</p>
       <div className="metrics-grid stats-metrics">

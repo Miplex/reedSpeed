@@ -1,3 +1,4 @@
+import ReaderRange from "./ReaderRange";
 import React from "react";
 import { Select } from "../../components/ui";
 export default function PresentationControls({ prefs, updateSettings, t }) {
@@ -7,7 +8,7 @@ export default function PresentationControls({ prefs, updateSettings, t }) {
       <span>
         {t(key)} <output>{prefs[key]}</output>
       </span>
-      <input
+      <ReaderRange
         type="range"
         aria-label={t(key)}
         min={min}

@@ -629,3 +629,17 @@ Settings Live Preview охватывает визуальные ranges чере�
 Убраны фоновые заливки, границы и карточки у toolbar/panel-mode/section-navigation selectors исключительно ≤767 px. Активный пункт использует мягкий text/icon glow от существующего --primary с palette-aware цветом, неактивные пункты muted. Hover/pressed/focus различимы без заливки; переходы 180 ms и reduced-motion. Области касания ≥44×44, исходные callbacks/aria semantics не менялись. Play/Pause, sliders, dialogs и destructive actions не затронуты.
 
 Browser computed styles: transparent backgrounds, border 0, box-shadow none, toolbar targets 44×44. Активная Library имеет glow, остальные nav items — без glow. Desktop Book 768/1024/1280/1440: 4/4 raw screenshot пары совпали пиксельно (`docs/glow-only/comparison.json`). 377/377 tests, production build успешен. Source-изменение только src/modules/reading/mobile.css.
+
+## Mobile ranges — Thumb-only interaction
+
+Добавлен общий ReaderRange pointer adapter для всех range-controls mobile Reader и HSV picker. Track tap не меняет значение; drag начинается только внутри круглого thumb, использует capture и завершается при up/cancel. Вертикальный свайп не меняет настройки, native keyboard/accessibility сохранены. Live Preview активируется при изменении значения, а не при касании дорожки. Reader Engine/settings persistence не менялись, новых зависимостей нет.
+
+384/384 tests, production build успешен. Browser font-size/Hue track tap и thumb drag проверены; Desktop Book 768/1024/1280/1440 — 4/4 exact screenshot пары. Отчёт: [MOBILE_SLIDER_INTERACTION_FIX.md](MOBILE_SLIDER_INTERACTION_FIX.md).
+
+## Selective mobile dropdowns — языковые селекторы
+
+Точечно заменены три native language controls: язык в шапке, язык интерфейса и язык чтения в Settings. На ≤767 px они используют существующий тематический ReaderSelection с keyboard navigation, отменой и возвратом фокуса. Другие селекторы и Color Picker сохранены. Значения, callbacks, локализация и persistence не менялись.
+
+**387/387 tests**, production build успешен. Browser: English сохраняется после reload, Arabic RTL без overflow. На 768/1024/1280/1440 px подтверждены исходные native selects и отсутствие mobile selection scopes; новый пиксельный before/after comparison не выполнялся. Отчёт и evidence: [docs/SELECTIVE_MOBILE_DROPDOWNS.md](docs/SELECTIVE_MOBILE_DROPDOWNS.md).
+
+Дополнение: исправлен mobile список «Оформление» и ещё 12 проверенных native controls в Settings, фильтрах Library/Statistics и GoalEditor. Переиспользован прежний тематический диалог; готовые меню, Color Picker и Reader не перерабатывались. **389/389 tests**, production build успешен. Browser: Light/Dark, фильтры, вложенный выбор периода цели; Desktop 768/1024/1280/1440 сохраняет native markup. Подробный перечень и границы проверки добавлены в отчёт.

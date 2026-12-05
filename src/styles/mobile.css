@@ -71,6 +71,25 @@
     color: var(--text);
   }
 
+  /* The custom language trigger has its own arrow; native arrow padding
+     unnecessarily squeezed the label and wrapped its final letter. */
+  .app-shell .topbar button.interface-language-select {
+    flex-shrink: 0;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .app-shell .topbar button.interface-language-select > span:first-child {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-shell .topbar button.interface-language-select > span:last-child {
+    flex-shrink: 0;
+  }
+
   .app-shell .main-content {
     padding-block: 24px 20px;
     padding-inline: var(--mobile-gutter);

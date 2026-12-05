@@ -1,0 +1,26 @@
+[
+  {
+    "headerTag": "SELECT",
+    "mobileScopes": 0,
+    "nativeSelects": 9,
+    "width": 768
+  },
+  {
+    "headerTag": "SELECT",
+    "mobileScopes": 0,
+    "nativeSelects": 9,
+    "width": 1024
+  },
+  {
+    "headerTag": "SELECT",
+    "mobileScopes": 0,
+    "nativeSelects": 9,
+    "width": 1280
+  },
+  {
+    "headerTag": "SELECT",
+    "mobileScopes": 0,
+    "nativeSelects": 9,
+    "width": 1440
+  }
+]
