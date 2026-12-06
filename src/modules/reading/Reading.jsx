@@ -125,6 +125,42 @@ export default function Reading({
   const [mobilePanel, setMobilePanel] = useState("compact");
   const previousMobilePanel = useRef("compact");
   const [mobileSpeedTop, setMobileSpeedTop] = useState(null);
+  const [settingsTab, setSettingsTab] = useState("guide");
+  const settingsContent = (children) =>
+    isMobile ? (
+      <div
+        id="reader-settings-content"
+        role="tabpanel"
+        aria-labelledby={`reader-tab-${settingsTab}`}
+      >
+        {children}
+      </div>
+    ) : (
+      children
+    );
+  const settingsCategory = (category, children) =>
+    isMobile ? (
+      <div data-settings-category={category} hidden={settingsTab !== category}>
+        {children}
+      </div>
+    ) : (
+      children
+    );
+  useEffect(() => {
+    if (!isMobile || mobileSpeedTop === null) return;
+    const outside = (event) => {
+      const popup = root.current?.querySelector("#mobile-speed-popup");
+      const trigger = root.current?.querySelector(".reader-speed-toggle");
+      if (popup?.contains(event.target) || trigger?.contains(event.target))
+        return;
+      setMobileSpeedTop(null);
+      // Keep focus on another interactive control when that is the outside target.
+      if (!event.target.closest?.("button,input,select,textarea,a,[tabindex]"))
+        trigger?.focus({ preventScroll: true });
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [isMobile, mobileSpeedTop]);
   const [settingsHeight, setSettingsHeight] = useState(() =>
     Math.max(
       18,
@@ -874,6 +910,20 @@ export default function Reading({
         ?.focus({ preventScroll: true });
   }
   useEffect(() => {
+    if (!isMobile || !panel) return;
+    const outside = (event) => {
+      const settingsPanel = root.current?.querySelector(".prompter-settings");
+      if (
+        settingsPanel?.contains(event.target) ||
+        event.target.closest?.('[aria-controls="mobile-reader-tools"]')
+      )
+        return;
+      closeMobilePanel();
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [isMobile, panel]);
+  useEffect(() => {
     if (isMobile && mobileState === "hidden")
       root.current
         ?.querySelector(".reader-mobile-restore")
@@ -1180,371 +1230,468 @@ export default function Reading({
               <>
                 <nav
                   className="reader-settings-categories"
+                  role="tablist"
                   aria-label={t("readingStyle")}
                 >
                   {[
-                    ["readingGuide", ".guide-settings"],
-                    ["fontSize", '[data-setting="fontSize"]'],
-                    ["background", ".background-picker"],
-                    ["readingMode", `[aria-label="${t("readingMode")}"]`],
-                  ].map(([key, selector]) => (
+                    ["readingGuide", "guide"],
+                    ["fontSize", "text"],
+                    ["background", "background"],
+                    ["readingMode", "reading"],
+                  ].map(([key, category]) => (
                     <button
                       type="button"
                       key={key}
-                      onClick={(e) =>
-                        e.currentTarget
-                          .closest("aside")
-                          .querySelector(selector)
-                          ?.scrollIntoView({
-                            block: "start",
-                            behavior: "smooth",
-                          })
-                      }
+                      id={`reader-tab-${category}`}
+                      role="tab"
+                      aria-selected={settingsTab === category}
+                      tabIndex={settingsTab === category ? 0 : -1}
+                      aria-controls="reader-settings-content"
+                      onClick={() => setSettingsTab(category)}
+                      onKeyDown={(e) => {
+                        if (
+                          !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                            e.key,
+                          )
+                        )
+                          return;
+                        e.preventDefault();
+                        const categories = [
+                          "guide",
+                          "text",
+                          "background",
+                          "reading",
+                        ];
+                        const direction =
+                          document.documentElement.dir === "rtl" ? -1 : 1;
+                        const next =
+                          e.key === "Home"
+                            ? 0
+                            : e.key === "End"
+                              ? 3
+                              : (categories.indexOf(category) +
+                                  (e.key === "ArrowRight"
+                                    ? direction
+                                    : -direction) +
+                                  4) %
+                                4;
+                        setSettingsTab(categories[next]);
+                        e.currentTarget.parentElement
+                          .querySelectorAll("button")
+                          [next]?.focus({ preventScroll: true });
+                      }}
                     >
                       {t(key)}
                     </button>
                   ))}
                 </nav>
-                <fieldset className="reader-play-appearance">
-                  <legend>{t("readerPlayColor")}</legend>
-                  <span
-                    className="reader-play-sample"
-                    aria-hidden="true"
-                    style={
-                      settings.readerPlayColorMode === "custom" &&
-                      /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
-                        ? { "--reader-play-accent": settings.readerPlayColor }
-                        : undefined
-                    }
-                  >
-                    <Play size={18} />
-                    {t("mobileContinue")}
-                  </span>
-                  <Select
-                    label={t("readerPlayColorMode")}
-                    value={settings.readerPlayColorMode || "theme"}
-                    onChange={(e) =>
-                      updateGlobalSettings({
-                        readerPlayColorMode: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="theme">{t("readerPlayTheme")}</option>
-                    <option value="custom">{t("readerPlayCustom")}</option>
-                  </Select>
-                  {settings.readerPlayColorMode === "custom" && (
-                    <ReaderColorField
-                      t={t}
-                      label={t("readerPlayColor")}
-                      value={settings.readerPlayColor || "#d5ad68"}
-                      onChange={(color) =>
-                        updateGlobalSettings({ readerPlayColor: color })
-                      }
-                    />
-                  )}
-                  <Button
-                    variant="text"
-                    onClick={() =>
-                      updateGlobalSettings({
-                        readerPlayColorMode: "theme",
-                        readerPlayColor: "#d5ad68",
-                      })
-                    }
-                  >
-                    {t("readerPlayReset")}
-                  </Button>
-                </fieldset>
               </>
             )}
-            <p className="small" lang={text.language} dir="auto">
-              {text.title}
-            </p>
-            {text.sections?.length > 0 && (
-              <Select
-                label={t(text.sourceFormat === "epub" ? "chapter" : "page")}
-                value={
-                  [...text.sections]
-                    .reverse()
-                    .find(
-                      (s) =>
-                        s.start <=
-                        (words[Math.min(read, words.length - 1)]?.offset || 0) +
-                          basePoint,
-                    )?.start ?? 0
-                }
-                onChange={(e) =>
-                  onSeekOffset
-                    ? jumpOffset(Number(e.target.value))
-                    : seek(
-                        Math.max(
-                          0,
-                          words.findIndex(
-                            (w) => w.offset >= Number(e.target.value),
-                          ),
-                        ),
-                      )
-                }
-              >
-                {text.sections.map((s) => (
-                  <option key={s.start} value={s.start}>
-                    {s.page !== undefined ? formatNumber(s.page, t) : s.title}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {text.language === "ar" && (
-              <Select
-                label={t("arabicDisplay")}
-                value={prefs.arabicHarakat}
-                onChange={(e) =>
-                  updateSettings({ arabicHarakat: e.target.value })
-                }
-              >
-                <option value="with">{t("withHarakat")}</option>
-                <option value="without">{t("withoutHarakat")}</option>
-              </Select>
-            )}
-            <Select
-              label={t("readingMode")}
-              value={prefs.readingMode}
-              onChange={(e) => updateSettings({ readingMode: e.target.value })}
-            >
-              <option value="auto">{t("autoScroll")}</option>
-              <option value="standard">{t("standardReading")}</option>
-              <option value="guided">{t("guidedTeleprompter")}</option>
-              <option value="rsvp">{t("rsvp")}</option>
-              <option value="block">{t("blockReading")}</option>
-            </Select>
-            <PresentationControls
-              prefs={prefs}
-              updateSettings={updateSettings}
-              t={t}
-            />
-            {prefs.readingMode === "block" && (
-              <BlockControls
-                prefs={prefs}
-                updateSettings={updateSettings}
-                t={t}
-              />
-            )}
-            {isMobile && (
-              <label className="prompter-check reader-swipe-setting">
-                <input
-                  type="checkbox"
-                  checked={panelSwipeEnabled}
-                  onChange={(e) =>
-                    updateGlobalSettings({ readerPanelSwipe: e.target.checked })
-                  }
-                />
-                <span>
-                  {t("readerPanelSwipe")}
-                  <small>{t("readerPanelSwipeDescription")}</small>
-                </span>
-              </label>
-            )}
-            <Select
-              label={t("footerMode")}
-              value={
-                isMobile
-                  ? mobileState === "expanded"
-                    ? "expanded"
-                    : "compact"
-                  : prefs.footerMode
-              }
-              onChange={
-                isMobile
-                  ? (e) => showMobilePanel(e.target.value)
-                  : (e) => changeFooterMode(e.target.value)
-              }
-            >
-              {footerModes.map((m) => (
-                <option key={m} value={m}>
-                  {t("footer" + m)}
-                </option>
-              ))}
-            </Select>
-            {!discrete && (
-              <fieldset className="guide-settings">
-                <legend>{t("readingGuide")}</legend>
-                <label className="prompter-check">
-                  <input
-                    type="checkbox"
-                    checked={prefs.guideVisible}
-                    onChange={(e) =>
-                      updateSettings({ guideVisible: e.target.checked })
-                    }
-                  />
-                  {t("guideVisible")}
-                </label>
-                <label className="prompter-check">
-                  <input
-                    type="checkbox"
-                    checked={prefs.guideDraggable}
-                    onChange={(e) =>
-                      updateSettings({ guideDraggable: e.target.checked })
-                    }
-                  />
-                  {t("guideDraggable")}
-                </label>
-                {range("guidePosition", 0, 100, 1)}
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    previewGuide(50);
-                    updateSettings({ guidePosition: 50 });
-                  }}
-                >
-                  {t("guideReset")}
-                </Button>
-                {range("guideOpacity", 0.1, 1, 0.05)}
-                {range("guideThickness", 1, 6, 1)}
-                {!(
-                  prefs.readingMode === "block" && prefs.blockVariant === "D"
-                ) && (
-                  <>
-                    <Select
-                      label={t("textDisplay")}
-                      value={prefs.textDisplay}
-                      onChange={(e) =>
-                        updateSettings({ textDisplay: e.target.value })
+            {settingsContent(
+              <>
+                {isMobile && (
+                  <fieldset
+                    className="reader-play-appearance"
+                    hidden={settingsTab !== "background"}
+                  >
+                    <legend>{t("readerPlayColor")}</legend>
+                    <span
+                      className="reader-play-sample"
+                      aria-hidden="true"
+                      style={
+                        settings.readerPlayColorMode === "custom" &&
+                        /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
+                          ? { "--reader-play-accent": settings.readerPlayColor }
+                          : undefined
                       }
                     >
-                      <option value="normal">{t("showAllText")}</option>
-                      <option value="maskBelow">
-                        {t("hideTextBelowGuide")}
-                      </option>
+                      <Play size={18} />
+                      {t("mobileContinue")}
+                    </span>
+                    <Select
+                      label={t("readerPlayColorMode")}
+                      value={settings.readerPlayColorMode || "theme"}
+                      onChange={(e) =>
+                        updateGlobalSettings({
+                          readerPlayColorMode: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="theme">{t("readerPlayTheme")}</option>
+                      <option value="custom">{t("readerPlayCustom")}</option>
                     </Select>
-                    {prefs.textDisplay === "maskBelow" && (
+                    {settings.readerPlayColorMode === "custom" && (
+                      <ReaderColorField
+                        t={t}
+                        label={t("readerPlayColor")}
+                        value={settings.readerPlayColor || "#d5ad68"}
+                        onChange={(color) =>
+                          updateGlobalSettings({ readerPlayColor: color })
+                        }
+                      />
+                    )}
+                    <Button
+                      variant="text"
+                      onClick={() =>
+                        updateGlobalSettings({
+                          readerPlayColorMode: "theme",
+                          readerPlayColor: "#d5ad68",
+                        })
+                      }
+                    >
+                      {t("readerPlayReset")}
+                    </Button>
+                  </fieldset>
+                )}
+                <p className="small" lang={text.language} dir="auto">
+                  {text.title}
+                </p>
+                {settingsCategory(
+                  "reading",
+                  <>
+                    {text.sections?.length > 0 && (
+                      <Select
+                        label={t(
+                          text.sourceFormat === "epub" ? "chapter" : "page",
+                        )}
+                        value={
+                          [...text.sections]
+                            .reverse()
+                            .find(
+                              (s) =>
+                                s.start <=
+                                (words[Math.min(read, words.length - 1)]
+                                  ?.offset || 0) +
+                                  basePoint,
+                            )?.start ?? 0
+                        }
+                        onChange={(e) =>
+                          onSeekOffset
+                            ? jumpOffset(Number(e.target.value))
+                            : seek(
+                                Math.max(
+                                  0,
+                                  words.findIndex(
+                                    (w) => w.offset >= Number(e.target.value),
+                                  ),
+                                ),
+                              )
+                        }
+                      >
+                        {text.sections.map((s) => (
+                          <option key={s.start} value={s.start}>
+                            {s.page !== undefined
+                              ? formatNumber(s.page, t)
+                              : s.title}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                    {text.language === "ar" && (
+                      <Select
+                        label={t("arabicDisplay")}
+                        value={prefs.arabicHarakat}
+                        onChange={(e) =>
+                          updateSettings({ arabicHarakat: e.target.value })
+                        }
+                      >
+                        <option value="with">{t("withHarakat")}</option>
+                        <option value="without">{t("withoutHarakat")}</option>
+                      </Select>
+                    )}
+                    <Select
+                      label={t("readingMode")}
+                      value={prefs.readingMode}
+                      onChange={(e) =>
+                        updateSettings({ readingMode: e.target.value })
+                      }
+                    >
+                      <option value="auto">{t("autoScroll")}</option>
+                      <option value="standard">{t("standardReading")}</option>
+                      <option value="guided">{t("guidedTeleprompter")}</option>
+                      <option value="rsvp">{t("rsvp")}</option>
+                      <option value="block">{t("blockReading")}</option>
+                    </Select>
+                    <PresentationControls
+                      prefs={prefs}
+                      updateSettings={updateSettings}
+                      t={t}
+                    />
+                    {prefs.readingMode === "block" && (
+                      <BlockControls
+                        prefs={prefs}
+                        updateSettings={updateSettings}
+                        t={t}
+                      />
+                    )}
+                    {isMobile && (
+                      <label className="prompter-check reader-swipe-setting">
+                        <input
+                          type="checkbox"
+                          checked={panelSwipeEnabled}
+                          onChange={(e) =>
+                            updateGlobalSettings({
+                              readerPanelSwipe: e.target.checked,
+                            })
+                          }
+                        />
+                        <span>
+                          {t("readerPanelSwipe")}
+                          <small>{t("readerPanelSwipeDescription")}</small>
+                        </span>
+                      </label>
+                    )}
+                    <Select
+                      label={t("footerMode")}
+                      value={
+                        isMobile
+                          ? mobileState === "expanded"
+                            ? "expanded"
+                            : "compact"
+                          : prefs.footerMode
+                      }
+                      onChange={
+                        isMobile
+                          ? (e) => showMobilePanel(e.target.value)
+                          : (e) => changeFooterMode(e.target.value)
+                      }
+                    >
+                      {footerModes.map((m) => (
+                        <option key={m} value={m}>
+                          {t("footer" + m)}
+                        </option>
+                      ))}
+                    </Select>
+                  </>,
+                )}
+                {settingsCategory(
+                  "guide",
+                  <>
+                    {!discrete && (
+                      <fieldset className="guide-settings">
+                        <legend>{t("readingGuide")}</legend>
+                        <label className="prompter-check">
+                          <input
+                            type="checkbox"
+                            checked={prefs.guideVisible}
+                            onChange={(e) =>
+                              updateSettings({ guideVisible: e.target.checked })
+                            }
+                          />
+                          {t("guideVisible")}
+                        </label>
+                        <label className="prompter-check">
+                          <input
+                            type="checkbox"
+                            checked={prefs.guideDraggable}
+                            onChange={(e) =>
+                              updateSettings({
+                                guideDraggable: e.target.checked,
+                              })
+                            }
+                          />
+                          {t("guideDraggable")}
+                        </label>
+                        {range("guidePosition", 0, 100, 1)}
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            previewGuide(50);
+                            updateSettings({ guidePosition: 50 });
+                          }}
+                        >
+                          {t("guideReset")}
+                        </Button>
+                        {range("guideOpacity", 0.1, 1, 0.05)}
+                        {range("guideThickness", 1, 6, 1)}
+                        {!(
+                          prefs.readingMode === "block" &&
+                          prefs.blockVariant === "D"
+                        ) && (
+                          <>
+                            <Select
+                              label={t("textDisplay")}
+                              value={prefs.textDisplay}
+                              onChange={(e) =>
+                                updateSettings({ textDisplay: e.target.value })
+                              }
+                            >
+                              <option value="normal">{t("showAllText")}</option>
+                              <option value="maskBelow">
+                                {t("hideTextBelowGuide")}
+                              </option>
+                            </Select>
+                            {prefs.textDisplay === "maskBelow" && (
+                              <>
+                                <Select
+                                  label={t("maskStyle")}
+                                  value={prefs.maskStyle}
+                                  onChange={(e) =>
+                                    updateSettings({
+                                      maskStyle: e.target.value,
+                                    })
+                                  }
+                                >
+                                  <option value="hard">{t("hardMask")}</option>
+                                  <option value="gradient">
+                                    {t("gradientMask")}
+                                  </option>
+                                </Select>
+                                {prefs.maskStyle === "gradient" &&
+                                  range("maskTransitionHeight", 0, 200, 1)}
+                                {range("maskOpacity", 0, 1, 0.05)}
+                                <p className="small">{t("maskOpacityHint")}</p>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </fieldset>
+                    )}
+                  </>,
+                )}
+                {settingsCategory(
+                  "reading",
+                  <>
+                    {isMobile && (
+                      <label className="prompter-range">
+                        <span>
+                          {t("targetWpm")}{" "}
+                          <output>{formatNumber(prefs.scrollSpeed, t)}</output>
+                        </span>
+                        <ReaderRange
+                          type="range"
+                          aria-label={t("targetWpm")}
+                          min="50"
+                          max="1000"
+                          step="10"
+                          value={prefs.scrollSpeed}
+                          onChange={(e) =>
+                            updateSettings({
+                              scrollSpeed: clampSpeed(e.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                    {range("footerOpacity", 0.35, 1, 0.05)}
+                    <label className="prompter-check">
+                      <input
+                        type="checkbox"
+                        checked={prefs.footerAutoHide}
+                        onChange={(e) =>
+                          updateSettings({ footerAutoHide: e.target.checked })
+                        }
+                      />
+                      {t("footerAutoHide")}
+                    </label>
+                    <label className="prompter-check">
+                      <input
+                        type="checkbox"
+                        checked={prefs.fullscreenHideHeader}
+                        onChange={(e) =>
+                          updateSettings({
+                            fullscreenHideHeader: e.target.checked,
+                          })
+                        }
+                      />
+                      {t("fullscreenHideHeader")}
+                    </label>
+                  </>,
+                )}
+                {settingsCategory(
+                  "text",
+                  <>
+                    {range("fontSize", 16, 64, 1)}
+                    {range("lineHeight", 1.2, 2.5, 0.1)}
+                    {range("textWidth", 320, 1000, 20)}
+                    {(!discrete ||
+                      (prefs.readingMode === "block" &&
+                        prefs.blockVariant !== "E")) &&
+                      range("paragraphSpacing", 0.5, 3, 0.25)}
+                    {range("punctuationDelay", 0, 2, 0.1)}
+                    {(!discrete ||
+                      (prefs.readingMode === "block" &&
+                        prefs.blockVariant !== "E")) && (
                       <>
                         <Select
-                          label={t("maskStyle")}
-                          value={prefs.maskStyle}
+                          label={t("textAlign")}
+                          value={prefs.textAlign}
                           onChange={(e) =>
-                            updateSettings({ maskStyle: e.target.value })
+                            updateSettings({ textAlign: e.target.value })
                           }
                         >
-                          <option value="hard">{t("hardMask")}</option>
-                          <option value="gradient">{t("gradientMask")}</option>
+                          {["start", "center", "justify"].map((k) => (
+                            <option key={k} value={k}>
+                              {t(k === "start" ? "alignStart" : k)}
+                            </option>
+                          ))}
                         </Select>
-                        {prefs.maskStyle === "gradient" &&
-                          range("maskTransitionHeight", 0, 200, 1)}
-                        {range("maskOpacity", 0, 1, 0.05)}
-                        <p className="small">{t("maskOpacityHint")}</p>
                       </>
                     )}
-                  </>
+                    <label className="prompter-check">
+                      <input
+                        type="checkbox"
+                        checked={prefs.mirror}
+                        onChange={(e) =>
+                          updateSettings({ mirror: e.target.checked })
+                        }
+                      />
+                      {t("mirror")}
+                    </label>
+                  </>,
                 )}
-              </fieldset>
+                {settingsCategory(
+                  "background",
+                  <>
+                    <Appearance
+                      settings={prefs}
+                      updateSettings={updateSettings}
+                      t={t}
+                    />
+                    <ReadingSurfaceControls
+                      settings={surfacePrefs}
+                      documentOverride={documentPrefs.surfaceOverride === true}
+                      onOverrideChange={(surfaceOverride) =>
+                        updateSettings({
+                          surfaceOverride,
+                          ...(surfaceOverride ? pickSurface(surfacePrefs) : {}),
+                        })
+                      }
+                      updateSettings={(patch) =>
+                        updateSettings({ ...patch, surfaceOverride: true })
+                      }
+                      onSaveDefault={() =>
+                        updateGlobalSettings(pickSurface(surfacePrefs))
+                      }
+                      t={t}
+                    />
+                  </>,
+                )}
+                {settingsCategory(
+                  "reading",
+                  <>
+                    <div className="prompter-note-actions">
+                      <Button variant="secondary" onClick={openNotes}>
+                        {t("savedPassages")} (
+                        {annotations.filter((a) => a.textId === text.id).length}
+                        )
+                      </Button>
+                      <Button variant="text" onClick={bookmark}>
+                        {t("bookmarkHere")}
+                      </Button>
+                      <Button
+                        variant="text"
+                        disabled={!selection}
+                        onClick={openNotes}
+                      >
+                        {t("saveSelection")}
+                      </Button>
+                    </div>
+                    <p className="small">{t("keyboardHelp")}</p>
+                  </>,
+                )}
+              </>,
             )}
-            {isMobile && (
-              <label className="prompter-range">
-                <span>
-                  {t("targetWpm")}{" "}
-                  <output>{formatNumber(prefs.scrollSpeed, t)}</output>
-                </span>
-                <ReaderRange
-                  type="range"
-                  aria-label={t("targetWpm")}
-                  min="50"
-                  max="1000"
-                  step="10"
-                  value={prefs.scrollSpeed}
-                  onChange={(e) =>
-                    updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
-                  }
-                />
-              </label>
-            )}
-            {range("footerOpacity", 0.35, 1, 0.05)}
-            <label className="prompter-check">
-              <input
-                type="checkbox"
-                checked={prefs.footerAutoHide}
-                onChange={(e) =>
-                  updateSettings({ footerAutoHide: e.target.checked })
-                }
-              />
-              {t("footerAutoHide")}
-            </label>
-            <label className="prompter-check">
-              <input
-                type="checkbox"
-                checked={prefs.fullscreenHideHeader}
-                onChange={(e) =>
-                  updateSettings({ fullscreenHideHeader: e.target.checked })
-                }
-              />
-              {t("fullscreenHideHeader")}
-            </label>
-            {range("fontSize", 16, 64, 1)}
-            {range("lineHeight", 1.2, 2.5, 0.1)}
-            {range("textWidth", 320, 1000, 20)}
-            {(!discrete ||
-              (prefs.readingMode === "block" && prefs.blockVariant !== "E")) &&
-              range("paragraphSpacing", 0.5, 3, 0.25)}
-            {range("punctuationDelay", 0, 2, 0.1)}
-            {(!discrete ||
-              (prefs.readingMode === "block" &&
-                prefs.blockVariant !== "E")) && (
-              <>
-                <Select
-                  label={t("textAlign")}
-                  value={prefs.textAlign}
-                  onChange={(e) =>
-                    updateSettings({ textAlign: e.target.value })
-                  }
-                >
-                  {["start", "center", "justify"].map((k) => (
-                    <option key={k} value={k}>
-                      {t(k === "start" ? "alignStart" : k)}
-                    </option>
-                  ))}
-                </Select>
-              </>
-            )}
-            <label className="prompter-check">
-              <input
-                type="checkbox"
-                checked={prefs.mirror}
-                onChange={(e) => updateSettings({ mirror: e.target.checked })}
-              />
-              {t("mirror")}
-            </label>
-            <Appearance
-              settings={prefs}
-              updateSettings={updateSettings}
-              t={t}
-            />
-            <ReadingSurfaceControls
-              settings={surfacePrefs}
-              documentOverride={documentPrefs.surfaceOverride === true}
-              onOverrideChange={(surfaceOverride) =>
-                updateSettings({
-                  surfaceOverride,
-                  ...(surfaceOverride ? pickSurface(surfacePrefs) : {}),
-                })
-              }
-              updateSettings={(patch) =>
-                updateSettings({ ...patch, surfaceOverride: true })
-              }
-              onSaveDefault={() =>
-                updateGlobalSettings(pickSurface(surfacePrefs))
-              }
-              t={t}
-            />
-            <div className="prompter-note-actions">
-              <Button variant="secondary" onClick={openNotes}>
-                {t("savedPassages")} (
-                {annotations.filter((a) => a.textId === text.id).length})
-              </Button>
-              <Button variant="text" onClick={bookmark}>
-                {t("bookmarkHere")}
-              </Button>
-              <Button variant="text" disabled={!selection} onClick={openNotes}>
-                {t("saveSelection")}
-              </Button>
-            </div>
-            <p className="small">{t("keyboardHelp")}</p>
           </aside>
           <main
             className="prompter-stage independent-reading-surface"

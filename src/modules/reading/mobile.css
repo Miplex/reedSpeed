@@ -1403,3 +1403,46 @@
   }
   .reader-mobile .prompter-transport > .reader-mobile-play { width: 100%; }
 }
+@media (max-width: 767px) {
+  .reader-mobile .reader-settings-categories [aria-selected="true"] {
+    color: var(--reading-control-text);
+    border-color: var(--reading-control-text);
+    text-shadow: 0 0 8px
+      color-mix(in srgb, var(--reading-control-text) 30%, transparent);
+  }
+  .reader-mobile [data-settings-category] {
+    display: contents;
+  }
+  .reader-mobile [data-settings-category][hidden] {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .reader-mobile #reader-settings-content { display: contents; }
+}
+/* Mobile sheet close action sits beside the top handle, above its title. */
+@media (max-width: 767px) {
+  .reader-mobile .prompter-settings > .section-heading { z-index: 5; }
+  .reader-mobile .prompter-settings > .section-heading > .icon-button {
+    position: absolute;
+    inset-block-start: -38px;
+    inset-inline-end: 12px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: var(--reading-control-text);
+  }
+  .reader-mobile .prompter-settings > .section-heading > .icon-button::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 1px solid var(--reading-divider);
+    background: color-mix(in srgb, var(--reading-control-text) 6%, transparent);
+    pointer-events: none;
+  }
+  .reader-mobile .prompter-settings > .section-heading > .icon-button svg { width: 20px; height: 20px; stroke-width: 1.75; }
+  .reader-mobile .prompter-settings > .section-heading > .icon-button:hover::before { background: color-mix(in srgb, var(--reading-control-text) 12%, transparent); }
+}

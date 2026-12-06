@@ -1061,6 +1061,20 @@ describe("Thumb-only ReaderRange", () => {
     await event("pointermove", 500, 350);
     expect(changed).not.toHaveBeenCalled();
   });
+  it("grabs the invisible thumb halo without jumping and responds immediately", async () => {
+    const changed = await slider();
+    await event("pointerdown", 340, 315);
+    expect(changed).not.toHaveBeenCalled();
+    await event("pointermove", 347, 315);
+    expect(changed).toHaveBeenLastCalledWith(51);
+    await event("pointermove", 1000, 315);
+    expect(changed).toHaveBeenLastCalledWith(100);
+    await event("pointermove", 0, 315);
+    expect(changed).toHaveBeenLastCalledWith(0);
+    await event("pointercancel", 0, 315);
+    await event("pointermove", 500, 315);
+    expect(changed).toHaveBeenCalledTimes(3);
+  });
   it("ignores disabled thumb", async () => {
     const changed = await slider(true);
     await event("pointerdown", 320);
@@ -1308,5 +1322,117 @@ describe("Mobile WPM popover", () => {
     expect(
       host.querySelector('aside input[aria-label="' + t("targetWpm") + '"]'),
     ).toBeTruthy();
+  });
+});
+
+describe("Three targeted Reader UX fixes", () => {
+  for (const locale of ["ru", "en", "tr", "ar"])
+    it(`switches categories without scroll or settings loss: ${locale}`, async () => {
+      const localized = createTranslator(locale);
+      document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+      await mount({}, { t: localized });
+      const aside = host.querySelector("aside");
+      const before = host.querySelector(
+        'input[aria-label="' + localized("fontSize") + '"]',
+      );
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        ).set.call(before, "28");
+        before.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const scroll = vi.fn();
+      aside.scrollIntoView = scroll;
+      const tabs = [...aside.querySelectorAll('[role="tab"]')];
+      for (const [index, category] of [
+        "guide",
+        "text",
+        "background",
+        "reading",
+      ].entries()) {
+        await click(tabs[index]);
+        expect(tabs[index].getAttribute("aria-selected")).toBe("true");
+        expect(
+          tabs.filter((tab) => tab.getAttribute("aria-selected") === "true"),
+        ).toHaveLength(1);
+        expect(
+          [
+            ...aside.querySelectorAll("[data-settings-category]:not([hidden])"),
+          ].every((e) => e.dataset.settingsCategory === category),
+        ).toBe(true);
+        expect(aside.scrollTop).toBe(0);
+      }
+      expect(
+        host.querySelector('input[aria-label="' + localized("fontSize") + '"]'),
+      ).toBe(before);
+      expect(before.value).toBe("28");
+      expect(scroll).not.toHaveBeenCalled();
+      document.documentElement.dir = "ltr";
+    });
+  it("closes WPM outside but leaves inside pointer events and the speed intact", async () => {
+    await mount({ scrollSpeed: 240 });
+    const trigger = host.querySelector(".reader-speed-toggle");
+    const down = async (el) =>
+      act(async () =>
+        el.dispatchEvent(new Event("pointerdown", { bubbles: true })),
+      );
+    await click(trigger);
+    const popup = host.querySelector("#mobile-speed-popup");
+    await down(popup);
+    expect(host.querySelector("#mobile-speed-popup")).toBe(popup);
+    await down(trigger);
+    await click(trigger);
+    expect(host.querySelector("#mobile-speed-popup")).toBeNull();
+    await click(trigger);
+    await down(host.querySelector(".prompter-caption"));
+    expect(host.querySelector("#mobile-speed-popup")).toBeNull();
+    expect(trigger.textContent).toBe("240");
+    expect(document.activeElement).toBe(trigger);
+  });
+  it("does not add mobile category containers or popup on desktop", async () => {
+    query.matches = false;
+    await mount();
+    expect(
+      host.querySelector('[role="tablist"].reader-settings-categories'),
+    ).toBeNull();
+    expect(host.querySelector("[data-settings-category]")).toBeNull();
+    expect(host.querySelector("#mobile-speed-popup")).toBeNull();
+    expect(
+      host.querySelector('input[aria-label="' + t("fontSize") + '"]'),
+    ).toBeTruthy();
+  });
+});
+
+describe("Mobile settings outside dismissal", () => {
+  it("keeps settings open for inside pointers and closes outside without resetting reading", async () => {
+    await mount();
+    const surface = host.querySelector(".prompter-text");
+    await click(byLabel("readingTools"));
+    const aside = host.querySelector("aside");
+    const down = async (el) =>
+      act(async () =>
+        el.dispatchEvent(new Event("pointerdown", { bubbles: true })),
+      );
+    await down(aside.querySelector('[role="tab"]'));
+    expect(aside.hidden).toBe(false);
+    await down(aside.querySelector(".reader-range"));
+    expect(aside.hidden).toBe(false);
+    await down(surface);
+    expect(aside.hidden).toBe(true);
+    expect(state()).toContain("reader-panel-compact");
+    expect(host.querySelector(".prompter-text")).toBe(surface);
+    expect(last().wordPosition).toBe(12);
+  });
+  it("does not dismiss desktop settings on outside pointers", async () => {
+    query.matches = false;
+    await mount();
+    await click(byLabel("readingTools"));
+    await act(async () =>
+      host
+        .querySelector(".prompter-text")
+        .dispatchEvent(new Event("pointerdown", { bubbles: true })),
+    );
+    expect(host.querySelector("aside").hidden).toBe(false);
   });
 });

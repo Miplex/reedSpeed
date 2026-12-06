@@ -76,7 +76,8 @@ export default function ReaderRange(props) {
           center =
             rect.left + 9 + (rtl ? 1 - fraction : fraction) * (rect.width - 18),
           cy = rect.top + rect.height / 2;
-        if (Math.hypot(e.clientX - center, e.clientY - cy) > 9) return;
+        if (Math.abs(e.clientX - center) > 22 || Math.abs(e.clientY - cy) > 22)
+          return;
         e.preventDefault();
         e.stopPropagation();
         input.current.focus({ preventScroll: true });
