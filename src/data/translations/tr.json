@@ -441,5 +441,12 @@
   "colorPresets": "Hazır renkler",
   "apply": "Uygula",
   "colorHex": "HEX",
-  "colorRgb": "RGB"
+  "colorRgb": "RGB",
+  "readerPlayColor": "Oynatma düğmesi rengi",
+  "readerPlayColorMode": "Düğme görünümü",
+  "readerPlayTheme": "Tema rengi",
+  "readerPlayCustom": "Özel renk",
+  "readerPlayReset": "Düğme rengini sıfırla",
+  "readerSpeedDown": "Hızı azalt",
+  "readerSpeedUp": "Hızı artır"
 }

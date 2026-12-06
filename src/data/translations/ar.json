@@ -441,5 +441,12 @@
   "colorPresets": "ألوان جاهزة",
   "apply": "تطبيق",
   "colorHex": "الرمز السداسي (HEX)",
-  "colorRgb": "قيم RGB"
+  "colorRgb": "قيم RGB",
+  "readerPlayColor": "لون زر القراءة",
+  "readerPlayColorMode": "مظهر الزر",
+  "readerPlayTheme": "لون السمة",
+  "readerPlayCustom": "لون مخصص",
+  "readerPlayReset": "إعادة تعيين لون الزر",
+  "readerSpeedDown": "تقليل السرعة",
+  "readerSpeedUp": "زيادة السرعة"
 }

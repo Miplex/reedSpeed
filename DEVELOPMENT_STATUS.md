@@ -643,3 +643,9 @@ Browser computed styles: transparent backgrounds, border 0, box-shadow none, too
 **387/387 tests**, production build успешен. Browser: English сохраняется после reload, Arabic RTL без overflow. На 768/1024/1280/1440 px подтверждены исходные native selects и отсутствие mobile selection scopes; новый пиксельный before/after comparison не выполнялся. Отчёт и evidence: [docs/SELECTIVE_MOBILE_DROPDOWNS.md](docs/SELECTIVE_MOBILE_DROPDOWNS.md).
 
 Дополнение: исправлен mobile список «Оформление» и ещё 12 проверенных native controls в Settings, фильтрах Library/Statistics и GoalEditor. Переиспользован прежний тематический диалог; готовые меню, Color Picker и Reader не перерабатывались. **389/389 tests**, production build успешен. Browser: Light/Dark, фильтры, вложенный выбор периода цели; Desktop 768/1024/1280/1440 сохраняет native markup. Подробный перечень и границы проверки добавлены в отчёт.
+
+## Final mobile glass Reader — рабочий проход 06.12.2026
+
+Добавлены luminous Play/Pause, Theme Default/Custom Color через прежний picker, глобальное сохранение цвета, замена footer панелью Settings с восстановлением состояния, навигация к категориям и компактные WPM ±. Thumb-only slider начинает горизонтальный drag после 1 px вместо 4 px. Engine/core/schema/dependencies не менялись. Только mobile UI ≤767px.
+
+393/393 tests, production build успешен. Desktop baseline сохранён до работы; четыре пары 768/1024/1280/1440 полностью совпали RGB. Полная приёмка не закрыта: ручная новая locale/theme/device матрица, выходная анимация/свайп Settings и проверка чувствительности на устройстве остаются. Подробности: PHASE_3_FINAL_REPORT.md, docs/final-glass/comparison.json.

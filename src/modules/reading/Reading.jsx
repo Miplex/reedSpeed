@@ -1,3 +1,4 @@
+import ReaderColorField from "./ReaderColorPicker";
 import ReaderRange from "./ReaderRange";
 import useLivePreview from "./useLivePreview";
 import { ReaderSelectionContext } from "./ReaderSelection";
@@ -122,6 +123,8 @@ export default function Reading({
       !!window.matchMedia?.("(max-width: 767px)").matches,
   );
   const [mobilePanel, setMobilePanel] = useState("compact");
+  const previousMobilePanel = useRef("compact");
+  const [mobileSpeedTop, setMobileSpeedTop] = useState(null);
   const [settingsHeight, setSettingsHeight] = useState(() =>
     Math.max(
       18,
@@ -852,13 +855,16 @@ export default function Reading({
           ? "expanded"
           : "compact";
   function showMobilePanel(next, opener) {
+    setMobileSpeedTop(null);
+    if (next === "expanded" && !panel)
+      previousMobilePanel.current = mobilePanel;
     if (opener) mobileOpener.current = opener;
     setMobilePanel(next);
     setPanel(next === "expanded");
     setChromeHidden(false);
   }
   function closeMobilePanel() {
-    showMobilePanel("compact");
+    showMobilePanel(previousMobilePanel.current);
     const opener = mobileOpener.current;
     if (opener?.isConnected && !opener.closest("[hidden]"))
       opener.focus({ preventScroll: true });
@@ -943,7 +949,7 @@ export default function Reading({
   );
   const touchStart = useRef(null);
   const range = (key, min, max, step) => (
-    <label className="prompter-range">
+    <label className="prompter-range" data-setting={isMobile ? key : undefined}>
       <span>
         {t(key)} <output>{formatNumber(prefs[key], t)}</output>
       </span>
@@ -1170,6 +1176,86 @@ export default function Reading({
                 <X size={18} />
               </IconButton>
             </div>
+            {isMobile && (
+              <>
+                <nav
+                  className="reader-settings-categories"
+                  aria-label={t("readingStyle")}
+                >
+                  {[
+                    ["readingGuide", ".guide-settings"],
+                    ["fontSize", '[data-setting="fontSize"]'],
+                    ["background", ".background-picker"],
+                    ["readingMode", `[aria-label="${t("readingMode")}"]`],
+                  ].map(([key, selector]) => (
+                    <button
+                      type="button"
+                      key={key}
+                      onClick={(e) =>
+                        e.currentTarget
+                          .closest("aside")
+                          .querySelector(selector)
+                          ?.scrollIntoView({
+                            block: "start",
+                            behavior: "smooth",
+                          })
+                      }
+                    >
+                      {t(key)}
+                    </button>
+                  ))}
+                </nav>
+                <fieldset className="reader-play-appearance">
+                  <legend>{t("readerPlayColor")}</legend>
+                  <span
+                    className="reader-play-sample"
+                    aria-hidden="true"
+                    style={
+                      settings.readerPlayColorMode === "custom" &&
+                      /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
+                        ? { "--reader-play-accent": settings.readerPlayColor }
+                        : undefined
+                    }
+                  >
+                    <Play size={18} />
+                    {t("mobileContinue")}
+                  </span>
+                  <Select
+                    label={t("readerPlayColorMode")}
+                    value={settings.readerPlayColorMode || "theme"}
+                    onChange={(e) =>
+                      updateGlobalSettings({
+                        readerPlayColorMode: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="theme">{t("readerPlayTheme")}</option>
+                    <option value="custom">{t("readerPlayCustom")}</option>
+                  </Select>
+                  {settings.readerPlayColorMode === "custom" && (
+                    <ReaderColorField
+                      t={t}
+                      label={t("readerPlayColor")}
+                      value={settings.readerPlayColor || "#d5ad68"}
+                      onChange={(color) =>
+                        updateGlobalSettings({ readerPlayColor: color })
+                      }
+                    />
+                  )}
+                  <Button
+                    variant="text"
+                    onClick={() =>
+                      updateGlobalSettings({
+                        readerPlayColorMode: "theme",
+                        readerPlayColor: "#d5ad68",
+                      })
+                    }
+                  >
+                    {t("readerPlayReset")}
+                  </Button>
+                </fieldset>
+              </>
+            )}
             <p className="small" lang={text.language} dir="auto">
               {text.title}
             </p>
@@ -1350,6 +1436,25 @@ export default function Reading({
                 )}
               </fieldset>
             )}
+            {isMobile && (
+              <label className="prompter-range">
+                <span>
+                  {t("targetWpm")}{" "}
+                  <output>{formatNumber(prefs.scrollSpeed, t)}</output>
+                </span>
+                <ReaderRange
+                  type="range"
+                  aria-label={t("targetWpm")}
+                  min="50"
+                  max="1000"
+                  step="10"
+                  value={prefs.scrollSpeed}
+                  onChange={(e) =>
+                    updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
+                  }
+                />
+              </label>
+            )}
             {range("footerOpacity", 0.35, 1, 0.05)}
             <label className="prompter-check">
               <input
@@ -1507,21 +1612,32 @@ export default function Reading({
                 aria-hidden={discrete || view !== "continuous" || undefined}
                 onScroll={manualScroll}
                 onTouchStart={(e) => {
+                  if (isMobile && !panelSwipeEnabled) {
+                    touchStart.current = null;
+                    return;
+                  }
                   touchStart.current = [
                     e.touches[0].clientX,
                     e.touches[0].clientY,
                   ];
                 }}
+                onTouchCancel={() => {
+                  touchStart.current = null;
+                }}
                 onTouchEnd={(e) => {
                   const a = touchStart.current,
                     b = e.changedTouches[0];
+                  touchStart.current = null;
+                  if (isMobile && !panelSwipeEnabled) return;
                   if (
                     a &&
                     a[1] - b.clientY > 70 &&
                     Math.abs(a[0] - b.clientX) < 50 &&
                     a[1] > area.current.getBoundingClientRect().bottom - 90
-                  )
-                    setPanel(true);
+                  ) {
+                    if (isMobile) showMobilePanel("expanded");
+                    else setPanel(true);
+                  }
                 }}
               >
                 <article
@@ -1651,8 +1767,42 @@ export default function Reading({
               {t("showControls")}
             </Button>
           )}
+        {isMobile && !panel && mobileSpeedTop !== null && (
+          <div
+            className="reader-speed-popup"
+            id="mobile-speed-popup"
+            style={{ bottom: `calc(100dvh - ${mobileSpeedTop}px + 8px)` }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setMobileSpeedTop(null);
+                root.current?.querySelector(".reader-speed-toggle")?.focus();
+              }
+            }}
+          >
+            <label className="prompter-range">
+              <span>
+                {t("targetWpm")}{" "}
+                <output>{formatNumber(prefs.scrollSpeed, t)}</output>
+              </span>
+              <ReaderRange
+                type="range"
+                aria-label={t("targetWpm")}
+                min="50"
+                max="1000"
+                step="10"
+                value={prefs.scrollSpeed}
+                onChange={(e) =>
+                  updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
+                }
+              />
+            </label>
+          </div>
+        )}
         <footer
           className="prompter-controls"
+          inert={isMobile && panel ? true : undefined}
+          aria-hidden={isMobile && panel ? true : undefined}
           onPointerEnter={() => clearTimeout(hideTimer.current)}
         >
           {isMobile && (
@@ -1665,15 +1815,29 @@ export default function Reading({
                 aria-expanded={mobileState === "expanded"}
                 aria-controls="mobile-reader-tools"
                 onPointerDown={(e) => {
-                  panelGesture.current = { y: e.clientY, moved: false };
-                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  panelGesture.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    moved: false,
+                  };
+                  if (panelSwipeEnabled)
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  const gesture = panelGesture.current;
+                  if (
+                    gesture &&
+                    (Math.abs(e.clientY - gesture.y) > 8 ||
+                      Math.abs(e.clientX - gesture.x) > 8)
+                  )
+                    gesture.moved = true;
                 }}
                 onPointerUp={(e) => {
                   const gesture = panelGesture.current;
                   if (!gesture) return;
                   const delta = e.clientY - gesture.y;
-                  gesture.moved = Math.abs(delta) > 28;
-                  if (gesture.moved && panelSwipeEnabled)
+                  gesture.moved = gesture.moved || Math.abs(delta) > 8;
+                  if (Math.abs(delta) > 28 && panelSwipeEnabled)
                     showMobilePanel(
                       delta < 0
                         ? "expanded"
@@ -1684,7 +1848,8 @@ export default function Reading({
                     );
                 }}
                 onPointerCancel={() => {
-                  panelGesture.current = null;
+                  // A canceled scroll/gesture must not become a synthetic tap.
+                  panelGesture.current = { moved: true };
                 }}
                 onClick={(e) => {
                   const moved = panelGesture.current?.moved;
@@ -1862,12 +2027,25 @@ export default function Reading({
                 {formatNumber(paragraphs.length, t)}
                 {windowInfo && <small> · {t("loadedWindowPages")}</small>}
               </span>
-              <output
+              <button
+                type="button"
+                className="reader-speed-indicator reader-speed-toggle"
                 aria-label={t("targetWpm")}
-                className="reader-speed-indicator"
+                aria-expanded={mobileSpeedTop !== null}
+                aria-controls="mobile-speed-popup"
+                disabled={navigationBusy}
+                onClick={(e) =>
+                  setMobileSpeedTop(
+                    mobileSpeedTop === null
+                      ? e.currentTarget
+                          .closest("footer")
+                          .getBoundingClientRect().top
+                      : null,
+                  )
+                }
               >
                 {formatNumber(prefs.scrollSpeed, t)}
-              </output>
+              </button>
             </div>
           )}
           <ProgressBar value={percent} label={t("positionProgress")} />
@@ -1903,6 +2081,12 @@ export default function Reading({
                   </IconButton>
                   <Button
                     className="prompter-play reader-mobile-play"
+                    style={
+                      settings.readerPlayColorMode === "custom" &&
+                      /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
+                        ? { "--reader-play-accent": settings.readerPlayColor }
+                        : undefined
+                    }
                     aria-label={t(paused ? "resume" : "pause")}
                     disabled={navigationBusy}
                     onClick={toggle}

@@ -441,5 +441,12 @@
   "colorPresets": "Готовые цвета",
   "apply": "Применить",
   "colorHex": "HEX",
-  "colorRgb": "RGB"
+  "colorRgb": "RGB",
+  "readerPlayColor": "Цвет кнопки чтения",
+  "readerPlayColorMode": "Оформление кнопки",
+  "readerPlayTheme": "Цвет темы",
+  "readerPlayCustom": "Свой цвет",
+  "readerPlayReset": "Сбросить цвет кнопки",
+  "readerSpeedDown": "Уменьшить скорость",
+  "readerSpeedUp": "Увеличить скорость"
 }

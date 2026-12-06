@@ -145,3 +145,34 @@ Pointer release/cancel восстанавливает оформление че�
 Изменены Reading.jsx, ReadingSurfaceControls.jsx, mobile.css, четыре dictionaries, tests/mobile-reader.test.jsx; добавлены ReaderColorPicker.jsx/useLivePreview.js и evidence. Core/Reader Engine, общие styles, App/navigation и dependencies этим addendum не менялись.
 
 Физический Android/finger, системные плотности/font scaling и Safari/Firefox не проверены; touch event paths покрыты tests, browser input проверен в Chromium. Отдельная RGB-редактура и двухмерное SV-поле не добавлялись: RGB отображаются значениями, Hue/Saturation/Value редактируются самостоятельными sliders, как требует addendum.
+
+## Final Mobile Reader redesign — 6 декабря 2026
+
+### Реализовано в текущем проходе
+
+- Сохранён baseline текущего дерева до изменений: `docs/final-glass/before-{768,1024,1280,1440}.png`.
+- Существующая стеклянная панель сохранена; добавлена полупрозрачная градиентная Play/Pause-капсула с каймой, внутренним отражением и мягким переливанием (5 s, reduced-motion отключает анимацию). Ранее согласованные glow selectors сохранены.
+- Theme Default использует светлый/тёмный вариант акцента; Custom Color использует существующий ReaderColorField/HSV picker. Есть образец кнопки, сброс цвета и прежние Cancel/Apply picker. Цвет хранится глобально в существующих settings (`readerPlayColorMode`, `readerPlayColor`), без document preferences или нового хранилища.
+- Settings доступны непосредственно из transport. При открытии footer становится прозрачным, невидимым и inert/aria-hidden. Меню закреплено у нижнего края с safe-area. Закрытие восстанавливает прежний compact/navigation/hidden state; Reader и текстовый DOM остаются смонтированными. Engine/Timer/RAF и механика режимов не изменены.
+- Добавлена компактная навигация к существующим настройкам Guide/Text/Background/Reading. Это переходы к существующим контролам внутри меню, без копирования состояния или алгоритмов.
+- Target WPM виден и изменяется кнопками ±10 в прежних границах 50–1000; прогресс виден в Compact. Playback callbacks сохранены.
+- Live Preview использует прежнюю реализацию и тесты. Мобильный thumb-only adapter уменьшает порог начала горизонтального движения с 4 до 1 CSS px; сохраняет линейный mapping полного диапазона, шаг, pointer capture, cancellation и защиту вертикального свайпа. Debounce не добавлялся.
+- Новые подписи переведены RU/EN/TR/AR. Цвет не зависит от UI/document language; изменение темы проходит прежним глобальным callback.
+
+### Изменённые файлы
+
+`src/modules/reading/Reading.jsx`, `ReaderRange.jsx`, `mobile.css`, `src/data/translations/{ru,en,tr,ar}.json`, `tests/mobile-reader.test.jsx`. Все новые визуальные правила ≤767px; Desktop JSX не перерабатывался. Dependencies/schema/core algorithms не менялись.
+
+### Проверки
+
+- **393/393 tests, 26 файлов**; `npm run build` успешен. Прежнее предупреждение о bundle >500 kB сохраняется. `git diff --check` проходит.
+- Новые tests: footer inert/aria-hidden при Settings, неизменный DOM чтения, возврат в Navigation, глобальный callback сброса цвета; persistence цвета/темы для 4 UI × 4 document languages × 2 themes.
+- Прежние тесты Reader, Live Preview, thumb-only pointer/cancel/keyboard paths и A–E проходят.
+- Browser RU: Compact и Settings, переход туда/обратно; настройки заменяют footer, меню у нижнего края, кнопка и controls помещаются. Root overflow отсутствовал на 360/390/412/767px. Снимки в `docs/final-glass/`.
+- **4/4 Desktop before/after пары совпали decoded RGB без масок**, 768/1024/1280/1440px, одинаковая пауза/RU/тема/документ. Результат: `docs/final-glass/comparison.json`. При 768px снимок повторён после завершения перехода breakpoint; промежуточный кадр во время responsive effect исключён.
+
+### Границы проверки и оставшаяся приёмка
+
+Полная финальная приёмка этого большого задания пока не объявляется: в текущем проходе не повторена ручная browser-матрица новых элементов RU/EN/TR/AR × Light/Dark, landscape/экранная клавиатура и физический Android drag. Их нужно проверить отдельно, включая визуальный контраст произвольного custom цвета и непрерывное чтение при работе с picker. Программные проверки сохранения независимых параметров и прежние тесты RTL/Live Preview проходят, но не заменяют эти ручные проверки.
+
+Навигация категорий сейчас прокручивает общий список; отдельных фильтруемых вкладок нет. Закрытие Settings немедленное, появление Settings и возврат footer анимированы; отдельная выходная анимация и свайп закрытия меню не реализованы. Изменение чувствительности требует проверки пальцем на реальном устройстве перед окончательной оценкой UX. Эти пункты остаются для следующего прохода; корректное рабочее состояние сохранено.

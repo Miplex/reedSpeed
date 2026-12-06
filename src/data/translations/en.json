@@ -441,5 +441,12 @@
   "colorPresets": "Color presets",
   "apply": "Apply",
   "colorHex": "HEX",
-  "colorRgb": "RGB"
+  "colorRgb": "RGB",
+  "readerPlayColor": "Playback button color",
+  "readerPlayColorMode": "Button appearance",
+  "readerPlayTheme": "Theme default",
+  "readerPlayCustom": "Custom color",
+  "readerPlayReset": "Reset button color",
+  "readerSpeedDown": "Decrease speed",
+  "readerSpeedUp": "Increase speed"
 }

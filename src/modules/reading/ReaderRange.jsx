@@ -101,7 +101,7 @@ export default function ReaderRange(props) {
         if (!active.started) {
           const dx = Math.abs(e.clientX - active.startX),
             dy = Math.abs(e.clientY - active.startY);
-          if (Math.max(dx, dy) < 4) return;
+          if (Math.max(dx, dy) < 1) return;
           if (dy > dx) {
             finish(e);
             return;

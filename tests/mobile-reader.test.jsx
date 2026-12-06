@@ -480,6 +480,77 @@ describe("Mobile Reader UI and existing playback", () => {
     expect(grip.style.touchAction).toBe("pan-y");
     expect(last().wordPosition).toBe(12);
   });
+  it("does not open disabled swipe after pointercancel or a short drag and synthetic click", async () => {
+    await mount({ readerPanelSwipe: false });
+    const grip = host.querySelector(".reader-panel-grip");
+    const pointer = async (type, y) =>
+      act(async () => {
+        const e = new Event(type, { bubbles: true });
+        Object.assign(e, {
+          clientX: 100,
+          clientY: y,
+          pointerId: 1,
+          pointerType: "touch",
+        });
+        grip.dispatchEvent(e);
+      });
+    await pointer("pointerdown", 500);
+    await pointer("pointermove", 480);
+    await pointer("pointercancel", 480);
+    await click(grip);
+    expect(state()).toContain("reader-panel-compact");
+    await pointer("pointerdown", 500);
+    await pointer("pointermove", 480);
+    await pointer("pointerup", 480);
+    await click(grip);
+    expect(state()).toContain("reader-panel-compact");
+    await pointer("pointerdown", 500);
+    await pointer("pointerup", 500);
+    await click(grip);
+    expect(state()).toContain("reader-panel-expanded");
+  });
+  for (const enabled of [false, true])
+    it(`respects swipe=${enabled} on the reading viewport, not just the panel grip`, async () => {
+      await mount({ readerPanelSwipe: enabled });
+      const area = host.querySelector(".prompter-viewport");
+      const bottom = area.getBoundingClientRect().bottom;
+      const touch = async (type, y) =>
+        act(async () => {
+          const e = new Event(type, { bubbles: true });
+          Object.assign(e, {
+            touches: [{ clientX: 100, clientY: y }],
+            changedTouches: [{ clientX: 100, clientY: y }],
+          });
+          area.dispatchEvent(e);
+        });
+      await touch("touchstart", bottom - 10);
+      await touch("touchend", bottom - 120);
+      expect(state()).toContain(
+        enabled ? "reader-panel-expanded" : "reader-panel-compact",
+      );
+      expect(host.querySelector("aside").hidden).toBe(!enabled);
+      expect(last().wordPosition).toBe(12);
+    });
+  it("does not open settings after a canceled reading-surface swipe", async () => {
+    await mount({ readerPanelSwipe: true });
+    const area = host.querySelector(".prompter-viewport");
+    const bottom = area.getBoundingClientRect().bottom;
+    for (const [type, y] of [
+      ["touchstart", bottom - 10],
+      ["touchcancel", bottom - 50],
+      ["touchend", bottom - 120],
+    ])
+      await act(async () => {
+        const e = new Event(type, { bubbles: true });
+        Object.assign(e, {
+          touches: [{ clientX: 100, clientY: y }],
+          changedTouches: [{ clientX: 100, clientY: y }],
+        });
+        area.dispatchEvent(e);
+      });
+    expect(state()).toContain("reader-panel-compact");
+    expect(host.querySelector("aside").hidden).toBe(true);
+  });
   it("shows synchronized target speed and delegates Complete", async () => {
     const onFinish = vi.fn(async () => {});
     await mount({ scrollSpeed: 240 }, { onFinish });
@@ -1139,5 +1210,103 @@ describe("Settings native selection follow-up", () => {
     expect(host.querySelectorAll("select")).toHaveLength(8);
     expect(host.querySelector(".mobile-native-selection")).toBeNull();
     expect(host.querySelector('[role="combobox"]')).toBeNull();
+  });
+});
+
+describe("Final mobile glass panels", () => {
+  it("makes playback inert while settings are open and preserves the reading DOM", async () => {
+    await mount();
+    const surface = host.querySelector(".prompter-text");
+    const footer = host.querySelector("footer.prompter-controls");
+    await click(
+      host.querySelector(`header button[aria-label="${t("readingTools")}"]`),
+    );
+    expect(footer.getAttribute("aria-hidden")).toBe("true");
+    expect(footer.hasAttribute("inert")).toBe(true);
+    expect(host.querySelector(".prompter-text")).toBe(surface);
+    await click(
+      host.querySelector("aside button[aria-label='" + t("close") + "']"),
+    );
+    expect(footer.hasAttribute("inert")).toBe(false);
+    expect(state()).toContain("reader-panel-compact");
+    expect(host.querySelector(".prompter-text")).toBe(surface);
+  });
+  it("returns to navigation after closing settings", async () => {
+    await mount();
+    await click(byLabel("readerPanelNavigation"));
+    await click(
+      host.querySelector(
+        'header button[aria-label="' + t("readingTools") + '"]',
+      ),
+    );
+    await click(
+      host.querySelector('aside button[aria-label="' + t("close") + '"]'),
+    );
+    expect(state()).toContain("reader-panel-navigation");
+  });
+  it("keeps custom button color global and independent of document settings", async () => {
+    const changed = vi.fn();
+    await mount(
+      { readerPlayColorMode: "custom", readerPlayColor: "#55aabb" },
+      { updateSettings: changed },
+    );
+    expect(
+      host
+        .querySelector(".reader-mobile-play")
+        .style.getPropertyValue("--reader-play-accent"),
+    ).toBe("#55aabb");
+    await click(byText("readerPlayReset"));
+    expect(changed).toHaveBeenLastCalledWith({
+      readerPlayColorMode: "theme",
+      readerPlayColor: "#d5ad68",
+    });
+  });
+  it("persists theme and custom button color for every UI/document language combination", async () => {
+    for (const uiLanguage of ["ru", "en", "tr", "ar"])
+      for (const readingLanguage of ["ru", "en", "tr", "ar"])
+        for (const theme of ["light", "dark"]) {
+          await storage.saveSettings({
+            ...defaults,
+            uiLanguage,
+            readingLanguage,
+            theme,
+            readerPlayColorMode: "custom",
+            readerPlayColor: "#55aabb",
+          });
+          expect(await storage.settings()).toMatchObject({
+            uiLanguage,
+            readingLanguage,
+            theme,
+            readerPlayColorMode: "custom",
+            readerPlayColor: "#55aabb",
+          });
+        }
+  });
+});
+
+describe("Mobile WPM popover", () => {
+  it("toggles a shared-speed slider and keeps speed available in settings without +/- buttons", async () => {
+    await mount();
+    const trigger = host.querySelector(".reader-speed-toggle");
+    expect(host.querySelector(".reader-speed-stepper")).toBeNull();
+    await click(trigger);
+    const slider = host.querySelector(
+      '#mobile-speed-popup input[type="range"]',
+    );
+    expect(slider).toBeTruthy();
+    expect(slider.min).toBe("50");
+    expect(slider.max).toBe("1000");
+    expect(slider.step).toBe("10");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    await click(trigger);
+    expect(host.querySelector("#mobile-speed-popup")).toBeNull();
+    await click(
+      host.querySelector(
+        'header button[aria-label="' + t("readingTools") + '"]',
+      ),
+    );
+    expect(
+      host.querySelector('aside input[aria-label="' + t("targetWpm") + '"]'),
+    ).toBeTruthy();
   });
 });
