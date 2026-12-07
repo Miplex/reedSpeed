@@ -448,5 +448,8 @@
   "readerPlayCustom": "لون مخصص",
   "readerPlayReset": "إعادة تعيين لون الزر",
   "readerSpeedDown": "تقليل السرعة",
-  "readerSpeedUp": "زيادة السرعة"
+  "readerSpeedUp": "زيادة السرعة",
+  "guidedMotion": "حركة النص",
+  "guidedMotionOriginal": "الوضع الحالي",
+  "guidedMotionSmooth": "تمرير سلس إلى الأعلى"
 }

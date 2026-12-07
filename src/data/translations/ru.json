@@ -448,5 +448,8 @@
   "readerPlayCustom": "Свой цвет",
   "readerPlayReset": "Сбросить цвет кнопки",
   "readerSpeedDown": "Уменьшить скорость",
-  "readerSpeedUp": "Увеличить скорость"
+  "readerSpeedUp": "Увеличить скорость",
+  "guidedMotion": "Движение текста",
+  "guidedMotionOriginal": "Текущий режим",
+  "guidedMotionSmooth": "Плавная прокрутка вверх"
 }

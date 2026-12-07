@@ -448,5 +448,8 @@
   "readerPlayCustom": "Özel renk",
   "readerPlayReset": "Düğme rengini sıfırla",
   "readerSpeedDown": "Hızı azalt",
-  "readerSpeedUp": "Hızı artır"
+  "readerSpeedUp": "Hızı artır",
+  "guidedMotion": "Metin hareketi",
+  "guidedMotionOriginal": "Mevcut mod",
+  "guidedMotionSmooth": "Yukarı doğru akıcı kaydırma"
 }

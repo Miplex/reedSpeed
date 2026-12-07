@@ -1,0 +1,435 @@
+/* Locked boundary: all rules belong to Desktop/Tablet, never Mobile. */
+@media (min-width: 768px) {
+  .reader-desktop {
+    --desktop-amber: #d5ad68;
+    --desktop-button-ink: #fff9ed;
+  }
+  :root[data-theme="light"] .reader-desktop {
+    --desktop-amber: #90692e;
+    --desktop-button-ink: #251c0d;
+  }
+  .reader-desktop .prompter-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    min-height: 64px;
+    padding: 8px 28px;
+    background: var(--reading-control-background);
+  }
+  .reader-desktop .prompter-header > .button {
+    justify-self: start;
+    gap: 10px;
+  }
+  .reader-desktop .prompter-header .actions {
+    justify-self: end;
+    display: flex;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .reader-desktop .prompter-header .icon-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .reader-desktop .prompter-header .actions > :last-child {
+    margin-inline-start: 8px;
+  }
+  .reader-desktop .prompter-brand {
+    color: var(--reading-control-text);
+  }
+  .reader-desktop .prompter-caption {
+    padding-inline: 28px;
+    font-size: 12px;
+    color: var(--reading-muted);
+  }
+  .reader-desktop .prompter-settings {
+    width: min(360px, 42vw);
+    margin: 12px 0 12px 16px;
+    margin-inline: 16px 0;
+    border: 1px solid var(--reading-divider);
+    border-radius: 22px;
+    background: var(--reading-control-background);
+    color: var(--reading-control-text);
+    box-shadow: 0 12px 30px #00000018;
+  }
+  .reader-desktop .prompter-settings :is(select, input:not([type="range"])) {
+    border-radius: 12px;
+    background-color: var(--reading-control-background);
+    color: var(--reading-control-text);
+  }
+  :root[data-theme="dark"] .reader-desktop .prompter-settings {
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] .reader-desktop .prompter-settings {
+    color-scheme: light;
+  }
+  .reader-desktop .modal {
+    border: 1px solid var(--reading-divider);
+    border-radius: 24px;
+    background: var(--reading-control-background);
+    color: var(--reading-control-text);
+  }
+  .reader-desktop .prompter-controls {
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 40px);
+    max-width: 1360px;
+    align-self: center;
+    margin: 12px 20px 16px;
+    height: var(--footer-height);
+    min-height: 192px;
+    max-height: 52dvh;
+    padding: 8px 24px 0;
+    border: 1px solid
+      color-mix(in srgb, var(--reading-control-text) 28%, transparent);
+    border-radius: 32px;
+    background: color-mix(
+      in srgb,
+      var(--reading-control-background) calc(var(--footer-opacity) * 94%),
+      transparent
+    );
+    color: var(--reading-control-text);
+    box-shadow: 0 12px 32px #0000001c;
+    transition:
+      height 180ms ease,
+      opacity 180ms ease;
+  }
+  .reader-desktop.footer-hidden .prompter-controls {
+    display: none;
+  }
+  .reader-desktop .footer-mode-actions {
+    order: 0;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--reading-divider);
+    padding-bottom: 4px;
+    gap: 12px;
+  }
+  .reader-desktop .footer-mode-actions button {
+    min-width: 100px;
+    font-size: 13px;
+    color: var(--reading-muted);
+    border-radius: 999px;
+  }
+  .reader-desktop .footer-mode-actions button[aria-pressed="true"] {
+    color: var(--reading-control-text);
+    text-decoration: none;
+    text-shadow: 0 0 10px
+      color-mix(in srgb, var(--desktop-amber) 48%, transparent);
+  }
+  .reader-desktop .footer-mode-actions button:hover {
+    color: var(--reading-control-text);
+  }
+  .reader-desktop .prompter-control-inner {
+    order: 1;
+    display: grid;
+    width: 100%;
+    max-width: none;
+    grid-template-columns: minmax(100px, 160px) minmax(330px, 1fr) minmax(
+        220px,
+        310px
+      );
+    gap: 12px 24px;
+    padding: 20px 0 12px;
+    margin: auto 0;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .reader-desktop .desktop-reading-summary {
+    display: grid;
+    gap: 2px;
+    border-inline-end: 1px solid var(--reading-divider);
+    padding-inline: 12px 16px;
+    min-width: 0;
+  }
+  .reader-desktop .desktop-reading-summary > span {
+    font-size: 13px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+  .reader-desktop .desktop-reading-summary strong {
+    font-size: 36px;
+    font-weight: 650;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .reader-desktop .desktop-reading-summary small {
+    font-size: 12px;
+    color: var(--reading-muted);
+  }
+  .reader-desktop .prompter-transport {
+    display: flex;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: 0;
+  }
+  .reader-desktop .prompter-transport > .icon-button,
+  .reader-desktop .prompter-finish {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--reading-control-text);
+    border-radius: 50%;
+  }
+  .reader-desktop .prompter-transport > :not(.prompter-play):hover {
+    color: var(--desktop-amber);
+  }
+  .reader-desktop .prompter-transport .prompter-play {
+    flex: 1 1 auto;
+    min-width: 150px;
+    max-width: 330px;
+    min-height: 50px;
+    padding: 10px 18px;
+    gap: 10px;
+    border: 1px solid color-mix(in srgb, var(--desktop-amber) 70%, white);
+    border-radius: 999px;
+    background: linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--desktop-amber) 66%, #ffffff30),
+      #ffffff12 45%,
+      color-mix(in srgb, var(--desktop-amber) 74%, #ffffff20)
+    );
+    background-size: 220% 100%;
+    color: var(--desktop-button-ink);
+    box-shadow:
+      inset 0 1px 8px #ffffff55,
+      0 0 18px color-mix(in srgb, var(--desktop-amber) 22%, transparent);
+    backdrop-filter: blur(16px);
+    animation: desktop-play-light 5s ease-in-out infinite alternate;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .reader-desktop .prompter-play .lucide-play {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+  .reader-desktop .prompter-play svg {
+    flex-shrink: 0;
+  }
+  .reader-desktop .prompter-play span {
+    overflow-wrap: anywhere;
+  }
+  .reader-desktop .prompter-speed {
+    display: block;
+    min-width: 0;
+    padding-inline-start: 24px;
+    border-inline-start: 1px solid var(--reading-divider);
+    font-size: 13px;
+  }
+  .reader-desktop .prompter-speed > span {
+    min-height: 28px;
+    gap: 10px;
+  }
+  .reader-desktop .prompter-speed output {
+    font-size: 20px;
+  }
+  .reader-desktop .prompter-controls > .progress {
+    order: 2;
+    flex-shrink: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--reading-divider);
+  }
+  .reader-desktop .prompter-controls > .progress > span {
+    background: var(--reading-control-text);
+  }
+  .reader-desktop .footer-resizer {
+    order: 3;
+    flex-shrink: 0;
+    height: 28px;
+  }
+  .reader-desktop .footer-resizer span {
+    width: 10px;
+    height: 10px;
+    border: solid var(--reading-muted);
+    border-width: 0 1.5px 1.5px 0;
+    background: transparent;
+    transform: translateY(-3px) rotate(45deg);
+  }
+  .reader-desktop .prompter-metrics {
+    grid-column: 1/-1;
+    gap: 8px 24px;
+    border-top: 1px solid var(--reading-divider);
+    padding-top: 14px;
+    font-size: 12px;
+  }
+  .reader-desktop .prompter-disclaimer {
+    margin: 0;
+    font-size: 11px;
+  }
+  .reader-desktop .chrome-restore {
+    border: 1px solid var(--reading-divider);
+    border-radius: 999px;
+    background: var(--reading-control-background);
+    color: var(--reading-control-text);
+  }
+  .reader-desktop .reader-range {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    min-height: 44px;
+    touch-action: pan-y;
+  }
+  .reader-desktop .reader-range input[type="range"] {
+    pointer-events: none;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+  }
+  .reader-desktop
+    .reader-range
+    input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border: 1px solid var(--reading-divider);
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--desktop-amber) var(--reader-range-fill),
+      var(--reading-divider) var(--reader-range-fill)
+    );
+  }
+  .reader-desktop
+    .reader-range
+    input[type="range"]:dir(rtl)::-webkit-slider-runnable-track {
+    background: linear-gradient(
+      to left,
+      var(--desktop-amber) var(--reader-range-fill),
+      var(--reading-divider) var(--reader-range-fill)
+    );
+  }
+  .reader-desktop .reader-range input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--reading-control-text);
+  }
+  .reader-desktop .reader-range input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--reading-divider);
+  }
+  .reader-desktop .reader-range input[type="range"]::-moz-range-progress {
+    background: var(--desktop-amber);
+    height: 4px;
+  }
+  .reader-desktop .reader-range input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--reading-control-text);
+  }
+  @keyframes desktop-play-light {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 100% 50%;
+    }
+  }
+  @media (max-width: 1023px) {
+    .reader-desktop .prompter-header {
+      padding-inline: 16px;
+    }
+    .reader-desktop .prompter-controls {
+      width: calc(100% - 24px);
+      margin: 8px 12px 12px;
+      padding-inline: 16px;
+      border-radius: 26px;
+      min-height: min(168px, 48dvh);
+    }
+    .reader-desktop .prompter-control-inner {
+      grid-template-columns: 88px minmax(0, 1fr) minmax(165px, 210px);
+      column-gap: 12px;
+      padding-block: 12px;
+    }
+    .reader-desktop .prompter-speed {
+      grid-column: auto;
+      border-inline-start: 1px solid var(--reading-divider);
+      padding: 0;
+      padding-inline-start: 12px;
+      display: block;
+      font-size: 11px;
+    }
+    .reader-desktop .prompter-play {
+      min-width: 130px;
+    }
+    .reader-desktop .prompter-settings {
+      width: 320px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reader-desktop .prompter-play {
+      animation: none;
+    }
+    .reader-desktop .prompter-controls {
+      transition: none;
+    }
+  }
+}
+@media (min-width: 768px) {
+  .prompter.reading-mode.reader-desktop {
+    background-color: var(
+      --desktop-reader-background,
+      var(--reading-background)
+    );
+    background-image: var(--desktop-reader-texture, none);
+  }
+  .reader-desktop.header-hidden .prompter-header {
+    display: none;
+  }
+}
+/* Compact desktop spacing; Mobile remains outside this cascade. */
+@media (min-width: 768px) {
+  .reader-desktop .prompter-controls {
+    height: calc(var(--footer-height) - 40px);
+    min-height: 168px;
+    padding-top: 6px;
+  }
+  .reader-desktop.footer-expanded .prompter-controls { min-height: 232px; }
+  .reader-desktop .footer-mode-actions { width: 100%; justify-content: center; align-items: center; }
+  .reader-desktop .footer-mode-actions button { display: flex; justify-content: center; align-items: center; text-align: center; }
+  .reader-desktop .prompter-control-inner { padding-block: 10px 8px; row-gap: 8px; }
+  .reader-desktop .desktop-reading-summary strong { font-size: 30px; }
+  .reader-desktop .prompter-transport .prompter-play { min-height: 44px; padding-block: 8px; }
+  .reader-desktop .footer-resizer { height: 20px; }
+  .reader-desktop .chrome-restore {
+    position: static;
+    align-self: center;
+    flex-shrink: 0;
+    margin: 6px auto 10px;
+    min-height: 36px;
+    padding: 6px 16px;
+  }
+  @media (max-width: 1023px) {
+    .reader-desktop .prompter-controls { min-height: min(168px, 48dvh); }
+    .reader-desktop.footer-expanded .prompter-controls { min-height: min(232px, 48dvh); }
+  }
+}
+@media (min-width: 768px) {
+  .reader-desktop .prompter-control-inner { padding-block: 6px; }
+  @media (max-width: 1023px) {
+    .reader-desktop .prompter-controls { min-height: min(168px, 48dvh); }
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .reader-desktop .desktop-reading-summary { padding-inline: 0 8px; }
+  .reader-desktop .desktop-reading-summary strong { font-size: 26px; }
+  .reader-desktop .desktop-reading-summary > span { font-size: 12px; }
+  .reader-desktop .prompter-transport { gap: 4px; }
+  .reader-desktop .prompter-transport .prompter-play { min-width: 130px; padding-inline: 8px; gap: 6px; font-size: 12px; }
+  .reader-desktop .prompter-speed output { font-size: 18px; flex-shrink: 0; }
+}

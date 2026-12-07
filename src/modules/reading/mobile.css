@@ -1446,3 +1446,10 @@
   .reader-mobile .prompter-settings > .section-heading > .icon-button svg { width: 20px; height: 20px; stroke-width: 1.75; }
   .reader-mobile .prompter-settings > .section-heading > .icon-button:hover::before { background: color-mix(in srgb, var(--reading-control-text) 12%, transparent); }
 }
+@media (max-width: 767px) {
+  .reader-mobile .reader-speed-adjust { display: flex; align-items: center; flex-shrink: 0; gap: 0; }
+  .reader-mobile .reader-wpm-step { position: relative; width: 44px; height: 44px; min-width: 44px; background: transparent; border: 0; border-radius: 50%; color: var(--reading-control-text); font-size: 20px; }
+  .reader-mobile .reader-wpm-step::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--reading-divider); border-radius: 50%; pointer-events: none; }
+  .reader-mobile .reader-speed-adjust .reader-speed-toggle { padding-inline: 2px; }
+  .reader-mobile .reader-wpm-step:hover::before { background: color-mix(in srgb, var(--reading-control-text) 6%, transparent); }
+}

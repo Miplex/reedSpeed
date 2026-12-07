@@ -1,3 +1,5 @@
+import FocusView from "../src/modules/reading/FocusView";
+import { wordRanges } from "../src/core/prompter";
 import Settings from "../src/modules/settings/Settings";
 import MobileNativeSelect from "../src/components/MobileNativeSelect";
 import { Select } from "../src/components/ui";
@@ -666,7 +668,7 @@ describe("Mobile Reader UI and existing playback", () => {
       change();
     });
     expect(state()).not.toContain("reader-mobile");
-    expect(byLabel("back")).toBeTruthy();
+    expect(byLabel("library")).toBeTruthy();
     expect(host.querySelector(".reader-panel-toolbar")).toBeNull();
     await act(async () => {
       query.matches = true;
@@ -1435,4 +1437,102 @@ describe("Mobile settings outside dismissal", () => {
     );
     expect(host.querySelector("aside").hidden).toBe(false);
   });
+});
+
+describe("Mobile WPM circles and optional smooth guide", () => {
+  it("adjusts target WPM through the existing preferences without seeking", async () => {
+    await mount({ scrollSpeed: 230 });
+    const summary = host.querySelector(".reader-panel-summary");
+    await click(
+      summary.querySelector('[aria-label="' + t("readerSpeedUp") + '"]'),
+    );
+    expect(summary.querySelector(".reader-speed-toggle").textContent).toBe(
+      "240",
+    );
+    await click(
+      summary.querySelector('[aria-label="' + t("readerSpeedDown") + '"]'),
+    );
+    expect(summary.querySelector(".reader-speed-toggle").textContent).toBe(
+      "230",
+    );
+    expect(last().wordPosition).toBe(12);
+  });
+  it("saves optional guide movement without replacing the existing word-focus preference", async () => {
+    await mount({ readingMode: "guided", readingPresentation: "focus" });
+    const source = host.querySelector(".prompter-text");
+    const rafCount = frames.size;
+    await click(byLabel("readingTools"));
+    const selector = host.querySelector(
+      '[aria-label="' + t("guidedMotion") + '"][role="combobox"]',
+    );
+    expect(selector).toBeTruthy();
+    await click(selector);
+    await click(
+      [...host.querySelectorAll('[role="option"]')].find(
+        (e) => e.textContent === t("guidedMotionSmooth"),
+      ),
+    );
+    await act(async () => new Promise((r) => setTimeout(r, 170)));
+    expect(last().readingPreferences.guidedMotion).toBe("smooth");
+    expect(last().readingPreferences.readingPresentation).toBe("focus");
+    expect(last().wordPosition).toBe(12);
+    expect(host.querySelector(".prompter-text")).toBe(source);
+    expect(frames.size).toBe(rafCount);
+  });
+});
+
+describe("Mobile Focus vertical motion", () => {
+  for (const smooth of [true, false])
+    it(`keeps words unchanged while smoothScroll=${smooth}`, async () => {
+      vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
+        function () {
+          return 400 + Number(this.dataset.line || 0) * 100;
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+        48,
+      );
+      const seek = vi.fn();
+      const render = async (position) =>
+        act(async () =>
+          root.render(
+            <FocusView
+              body={text.body}
+              words={wordRanges(text.body)}
+              position={position}
+              prefs={{ ...defaults, focusWords: 3, focusWord: true }}
+              language="en"
+              onSeek={seek}
+              t={t}
+              smoothScroll={smooth}
+            />,
+          ),
+        );
+      await render(0);
+      const viewport = host.querySelector(".focus-viewport");
+      viewport.scrollTo = vi.fn();
+      await render(4);
+      expect(host.querySelector(".focus-active-word").dataset.word).toBe("4");
+      if (smooth) {
+        expect(viewport.scrollTo).toHaveBeenCalledWith({
+          top: 372,
+          behavior: "smooth",
+        });
+        await act(async () =>
+          viewport.dispatchEvent(new Event("scroll", { bubbles: true })),
+        );
+        expect(seek).not.toHaveBeenCalled();
+        await act(async () =>
+          viewport.dispatchEvent(new Event("wheel", { bubbles: true })),
+        );
+        viewport.scrollTop = 500;
+        await act(async () =>
+          viewport.dispatchEvent(new Event("scroll", { bubbles: true })),
+        );
+        expect(seek).toHaveBeenCalled();
+      } else {
+        expect(viewport.scrollTo).not.toHaveBeenCalled();
+        expect(viewport.scrollTop).toBe(372);
+      }
+    });
 });

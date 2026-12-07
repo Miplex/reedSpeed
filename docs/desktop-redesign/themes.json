@@ -1,0 +1,30 @@
+[
+  {
+    "background": "color(srgb 0.980392 0.964706 0.933333 / 0.94)",
+    "button": "rgb(52, 47, 40)",
+    "overflow": false,
+    "theme": "light",
+    "w": 900
+  },
+  {
+    "background": "color(srgb 0.188235 0.176471 0.152941 / 0.94)",
+    "button": "rgb(238, 229, 214)",
+    "overflow": false,
+    "theme": "dark",
+    "w": 900
+  },
+  {
+    "background": "color(srgb 0.980392 0.964706 0.933333 / 0.94)",
+    "button": "rgb(52, 47, 40)",
+    "overflow": false,
+    "theme": "light",
+    "w": 1440
+  },
+  {
+    "background": "color(srgb 0.188235 0.176471 0.152941 / 0.94)",
+    "button": "rgb(238, 229, 214)",
+    "overflow": false,
+    "theme": "dark",
+    "w": 1440
+  }
+]

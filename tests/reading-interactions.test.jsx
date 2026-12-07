@@ -279,7 +279,7 @@ describe("Real reader component regressions", () => {
         />,
       ),
     );
-    await click("Back");
+    await click("Library");
     expect(launched).toHaveBeenCalled();
     now += 10000;
     await fonts();
@@ -575,5 +575,98 @@ describe("Quiz interactions", () => {
     ).toBe(0);
     expect(saves.at(-1)).toMatchObject({ selected: [], questionIndex: 0 });
     expect(complete).not.toHaveBeenCalled();
+  });
+});
+
+describe("Desktop Reader redesign", () => {
+  it("uses three desktop zones while keeping Target and Actual WPM distinct", async () => {
+    await mount({ scrollSpeed: 380 });
+    expect(host.querySelector(".reader-desktop")).toBeTruthy();
+    expect(host.querySelector(".desktop-reading-summary")).toBeTruthy();
+    expect(
+      host.querySelector(".desktop-reading-summary strong").textContent,
+    ).toBe("—");
+    expect(host.querySelector(".prompter-speed output").textContent).toBe(
+      "380",
+    );
+    expect(host.querySelectorAll(".prompter-transport > button")).toHaveLength(
+      5,
+    );
+    expect(
+      host.querySelector(".prompter-finish").getAttribute("aria-label"),
+    ).toBe(t("finish"));
+    expect(host.querySelector(".reader-panel-toolbar")).toBeNull();
+  });
+  it("keeps detailed/compact/hidden settings in the existing controller", async () => {
+    await mount();
+    for (const mode of ["expanded", "hidden", "compact"]) {
+      await click(t("footer" + mode));
+      expect(host.querySelector(".reading-mode").className).toContain(
+        "footer-" + mode,
+      );
+      expect(saves.at(-1).readingPreferences.footerMode).toBe(mode);
+      expect(saves.at(-1).wordPosition).toBe(12);
+    }
+  });
+  it("pauses and hands the existing snapshot to Library navigation", async () => {
+    const navigate = vi.fn(async () => true);
+    await act(async () =>
+      root.render(
+        <Reading
+          text={source}
+          draft={{ id: "desktop-navigation", wordPosition: 12, elapsed: 4000 }}
+          settings={defaults}
+          t={t}
+          updateSettings={() => {}}
+          onSave={(v) => saves.push(v)}
+          onNavigateSection={navigate}
+        />,
+      ),
+    );
+    await click(t("library"));
+    expect(navigate).toHaveBeenCalledWith(
+      "library",
+      expect.objectContaining({ wordPosition: 12, elapsed: 4000 }),
+    );
+    expect(button(t("resume"))).toBeDefined();
+  });
+  it("uses thumb-only pointer input and unchanged WPM limits/steps", async () => {
+    await mount({ scrollSpeed: 180 });
+    const wrapper = host.querySelector(".prompter-speed .reader-range");
+    const input = wrapper.querySelector("input");
+    const pointer = async (type, x) =>
+      act(async () => {
+        const e = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(e, { clientX: x, clientY: 300, pointerId: 1, button: 0 });
+        wrapper.dispatchEvent(e);
+      });
+    expect([input.min, input.max, input.step]).toEqual(["50", "1000", "10"]);
+    await pointer("pointerdown", 500);
+    await pointer("pointermove", 600);
+    expect(input.value).toBe("180");
+    const center = 9 + ((180 - 50) / 950) * 622;
+    await pointer("pointerdown", center);
+    await pointer("pointermove", center + 100);
+    expect(Number(input.value)).toBeGreaterThan(180);
+    await pointer("pointercancel", center + 100);
+    const value = input.value;
+    await pointer("pointermove", 0);
+    expect(input.value).toBe(value);
+    expect(saves.at(-1).wordPosition).toBe(12);
+  });
+});
+
+
+describe("Desktop compact panel follow-up", () => {
+  it("restores only playback controls and opens settings exclusively from its button", async () => {
+    await mount({footerMode:"hidden"});
+    expect(host.querySelector("aside").hidden).toBe(true);
+    await click(t("showControls"));
+    expect(host.querySelector('.reading-mode').className).toContain("footer-compact");
+    expect(host.querySelector("aside").hidden).toBe(true);
+    expect(host.querySelector(".chrome-restore")).toBeNull();
+    expect(saves.at(-1).wordPosition).toBe(12);
+    await click(t("readingTools"));
+    expect(host.querySelector("aside").hidden).toBe(false);
   });
 });

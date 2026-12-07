@@ -1,0 +1,111 @@
+[
+  {
+    "width": 360,
+    "state": "compact",
+    "identical": false,
+    "diffBounds": [
+      8,
+      608,
+      352,
+      800
+    ],
+    "explanation": "Existing footer reveal animation phase"
+  },
+  {
+    "width": 360,
+    "state": "settings",
+    "identical": false,
+    "diffBounds": [
+      15,
+      751,
+      193,
+      800
+    ],
+    "explanation": "Existing keyboard focus outline on Reset to center"
+  },
+  {
+    "width": 360,
+    "state": "hidden",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  },
+  {
+    "width": 390,
+    "state": "compact",
+    "identical": false,
+    "diffBounds": [
+      95,
+      719,
+      289,
+      785
+    ],
+    "explanation": "Existing animated Play/Pause gradient phase"
+  },
+  {
+    "width": 390,
+    "state": "settings",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  },
+  {
+    "width": 390,
+    "state": "hidden",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  },
+  {
+    "width": 430,
+    "state": "compact",
+    "identical": false,
+    "diffBounds": [
+      95,
+      815,
+      337,
+      865
+    ],
+    "explanation": "Existing animated Play/Pause gradient phase"
+  },
+  {
+    "width": 430,
+    "state": "settings",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  },
+  {
+    "width": 430,
+    "state": "hidden",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  },
+  {
+    "width": 767,
+    "state": "compact",
+    "identical": false,
+    "diffBounds": [
+      96,
+      783,
+      673,
+      833
+    ],
+    "explanation": "Existing animated Play/Pause gradient phase"
+  },
+  {
+    "width": 767,
+    "state": "settings",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  },
+  {
+    "width": 767,
+    "state": "hidden",
+    "identical": true,
+    "diffBounds": null,
+    "explanation": "Exact RGB match"
+  }
+]

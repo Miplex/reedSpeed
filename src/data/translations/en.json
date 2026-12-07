@@ -448,5 +448,8 @@
   "readerPlayCustom": "Custom color",
   "readerPlayReset": "Reset button color",
   "readerSpeedDown": "Decrease speed",
-  "readerSpeedUp": "Increase speed"
+  "readerSpeedUp": "Increase speed",
+  "guidedMotion": "Text movement",
+  "guidedMotionOriginal": "Current mode",
+  "guidedMotionSmooth": "Smooth upward scrolling"
 }

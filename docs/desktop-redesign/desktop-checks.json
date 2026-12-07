@@ -1,0 +1,380 @@
+[
+  {
+    "footer": {
+      "bottom": 888,
+      "height": 236,
+      "left": 12,
+      "right": 756,
+      "top": 652,
+      "width": 744,
+      "x": 12,
+      "y": 652
+    },
+    "footerOverflow": false,
+    "h": 900,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper  footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 768
+  },
+  {
+    "footer": {
+      "bottom": 888,
+      "height": 280,
+      "left": 12,
+      "right": 756,
+      "top": 608,
+      "width": 744,
+      "x": 12,
+      "y": 608
+    },
+    "footerOverflow": false,
+    "h": 900,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper  footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 768
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 900,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper  footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 768
+  },
+  {
+    "footer": {
+      "bottom": 788,
+      "height": 236,
+      "left": 12,
+      "right": 888,
+      "top": 552,
+      "width": 876,
+      "x": 12,
+      "y": 552
+    },
+    "footerOverflow": false,
+    "h": 800,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 900
+  },
+  {
+    "footer": {
+      "bottom": 788,
+      "height": 280,
+      "left": 12,
+      "right": 888,
+      "top": 508,
+      "width": 876,
+      "x": 12,
+      "y": 508
+    },
+    "footerOverflow": false,
+    "h": 800,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 900
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 800,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 900
+  },
+  {
+    "footer": {
+      "bottom": 752,
+      "height": 208,
+      "left": 20,
+      "right": 1004,
+      "top": 544,
+      "width": 984,
+      "x": 20,
+      "y": 544
+    },
+    "footerOverflow": false,
+    "h": 768,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 1024
+  },
+  {
+    "footer": {
+      "bottom": 752,
+      "height": 280,
+      "left": 20,
+      "right": 1004,
+      "top": 472,
+      "width": 984,
+      "x": 20,
+      "y": 472
+    },
+    "footerOverflow": false,
+    "h": 768,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 1024
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 768,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 1024
+  },
+  {
+    "footer": {
+      "bottom": 784,
+      "height": 208,
+      "left": 20,
+      "right": 1260,
+      "top": 576,
+      "width": 1240,
+      "x": 20,
+      "y": 576
+    },
+    "footerOverflow": false,
+    "h": 800,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 1280
+  },
+  {
+    "footer": {
+      "bottom": 784,
+      "height": 280,
+      "left": 20,
+      "right": 1260,
+      "top": 504,
+      "width": 1240,
+      "x": 20,
+      "y": 504
+    },
+    "footerOverflow": false,
+    "h": 800,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 1280
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 800,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 1280
+  },
+  {
+    "footer": {
+      "bottom": 752,
+      "height": 208,
+      "left": 20,
+      "right": 1346,
+      "top": 544,
+      "width": 1326,
+      "x": 20,
+      "y": 544
+    },
+    "footerOverflow": false,
+    "h": 768,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 1366
+  },
+  {
+    "footer": {
+      "bottom": 752,
+      "height": 280,
+      "left": 20,
+      "right": 1346,
+      "top": 472,
+      "width": 1326,
+      "x": 20,
+      "y": 472
+    },
+    "footerOverflow": false,
+    "h": 768,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 1366
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 768,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 1366
+  },
+  {
+    "footer": {
+      "bottom": 884,
+      "height": 208,
+      "left": 40,
+      "right": 1400,
+      "top": 676,
+      "width": 1360,
+      "x": 40,
+      "y": 676
+    },
+    "footerOverflow": false,
+    "h": 900,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 1440
+  },
+  {
+    "footer": {
+      "bottom": 884,
+      "height": 280,
+      "left": 40,
+      "right": 1400,
+      "top": 604,
+      "width": 1360,
+      "x": 40,
+      "y": 604
+    },
+    "footerOverflow": false,
+    "h": 900,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 1440
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 900,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 1440
+  },
+  {
+    "footer": {
+      "bottom": 1064,
+      "height": 208,
+      "left": 280,
+      "right": 1640,
+      "top": 856,
+      "width": 1360,
+      "x": 280,
+      "y": 856
+    },
+    "footerOverflow": false,
+    "h": 1080,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-compact ",
+    "overflow": false,
+    "restore": false,
+    "w": 1920
+  },
+  {
+    "footer": {
+      "bottom": 1064,
+      "height": 280,
+      "left": 280,
+      "right": 1640,
+      "top": 784,
+      "width": 1360,
+      "x": 280,
+      "y": 784
+    },
+    "footerOverflow": false,
+    "h": 1080,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-expanded ",
+    "overflow": false,
+    "restore": false,
+    "w": 1920
+  },
+  {
+    "footer": {
+      "bottom": 0,
+      "height": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    },
+    "footerOverflow": false,
+    "h": 1080,
+    "mode": "reading-mode prompter reader-desktop   reading-palette paper settings-open footer-hidden ",
+    "overflow": false,
+    "restore": true,
+    "w": 1920
+  }
+]

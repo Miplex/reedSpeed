@@ -649,3 +649,21 @@ Browser computed styles: transparent backgrounds, border 0, box-shadow none, too
 Добавлены luminous Play/Pause, Theme Default/Custom Color через прежний picker, глобальное сохранение цвета, замена footer панелью Settings с восстановлением состояния, навигация к категориям и компактные WPM ±. Thumb-only slider начинает горизонтальный drag после 1 px вместо 4 px. Engine/core/schema/dependencies не менялись. Только mobile UI ≤767px.
 
 393/393 tests, production build успешен. Desktop baseline сохранён до работы; четыре пары 768/1024/1280/1440 полностью совпали RGB. Полная приёмка не закрыта: ручная новая locale/theme/device матрица, выходная анимация/свайп Settings и проверка чувствительности на устройстве остаются. Подробности: PHASE_3_FINAL_REPORT.md, docs/final-glass/comparison.json.
+
+## Mobile WPM ± и дополнительный плавный телесуфлёр — 07.12.2026
+
+В mobile Reader добавлены круглые кнопки WPM ±10 рядом с числом: видимый круг 32px, touch target 44px, прежние границы 50–1000 и callback. Нажатие на число по-прежнему открывает слайдер. В guided mode добавлен «Движение текста»: текущий вариант по умолчанию и «Плавная прокрутка вверх». Новый вариант использует монотонную Hermite-проекцию вертикальной позиции с непрерывной скоростью на границах строк. Canonical beat/word tracking, Timer и единственный RAF сохранены; второго Engine нет. Параметр guidedMotion сохраняется прежними document preferences, без миграции схемы. При плавной прокрутке mobile показывает continuous surface, исходное readingPresentation (включая пословный Focus) сохраняется и возвращается при выборе текущего варианта. Desktop этот visual option не использует.
+
+413 tests (27 файлов), production build успешен. Проверки: плавность/монотонность/границы проекции, validation старых и новых preferences, WPM callbacks, сохранение wordPosition/Focus preference/DOM и количества RAF. Browser RU 360px: кнопки, изменение 180→190, выбор нового варианта, движение и пауза, без overflow. Подписи RU/EN/TR/AR; физический Android и новая pixel matrix Desktop в этом проходе не проверялись.
+
+Уточнение по скриншоту: плавный подъём добавлен непосредственно в mobile «Фокус / Телесуфлёр». Переход между строками использует native smooth scrolling; прежняя подсветка слов и line navigation сохранены. Программные scroll events не вызывают onSeek; ручной wheel/pointer/touch/keyboard возвращает обычное управление. Reduced-motion учитывается. Принудительный переход из Focus в Continuous из предыдущего прохода удалён: выбранное представление сохраняется. Desktop Focus остаётся с прежним мгновенным выравниванием. 415/415 tests, production build успешен; browser 390px проверен переход строк и активное слово.
+
+## Desktop Reader redesign — 08.12.2026
+
+Desktop/Tablet ≥768px получил отдельный desktop.css и root class: плавающая матовая карточка с тремя зонами, Actual WPM отдельно от Target WPM, основная стеклянная Play/Pause, thumb-only WPM, центрированная шапка и Library navigation через существующий snapshot callback. Detailed/Compact/Hidden, высота footer, чтение и persistence сохранены. Новые DesktopReadingSummary/DesktopRange не используются на Mobile; мобильные исходники проверены SHA-256 без изменений относительно начала этого задания.
+
+419/419 tests, production build успешен. Browser: 768/900/1024/1280/1366/1440/1920, три состояния, Light/Dark, без horizontal overflow. Mobile: 360/390/430/767 × Compact/Settings/Hidden, 7/12 raw RGB совпадений; остальные различия объяснены исходной анимацией/focus. Fullscreen API встроенного браузера недоступен, показано существующее сообщение. Полный отчёт: [DESKTOP_READER_REDESIGN_REPORT.md](DESKTOP_READER_REDESIGN_REPORT.md).
+
+Desktop follow-up: центрирование подписей состояний, Compact 168px, уменьшение отступов, «Управление» в отдельной строке без перекрытия. Restore больше не открывает Settings. 420/420 tests, production build успешен; Mobile не менялся.
+
+Desktop adaptive follow-up: устранён перенос WPM на промежуточных ширинах 768–1023px; три зоны остаются горизонтальными, Compact 168px. Browser проверен переход 1440→360→1440 через 768/767 без overflow. Mobile CSS/logic не менялись.

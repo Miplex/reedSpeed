@@ -84,6 +84,7 @@ export const readingDefaults = {
   ...maskDefaults,
   ...blockDefaults,
   readingMode: "auto",
+  guidedMotion: "original",
   arabicHarakat: "with",
   scrollSpeed: 180,
   textWidth: 680,
@@ -94,6 +95,8 @@ export const readingDefaults = {
 };
 export function validReadingPreferences(p) {
   return (
+    (p.guidedMotion === undefined ||
+      ["original", "smooth"].includes(p.guidedMotion)) &&
     validSurface(p) &&
     validPresentation(p) &&
     validFooter(p) &&

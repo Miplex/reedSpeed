@@ -17,6 +17,7 @@ export default function FocusView({
   t,
   baseWord = 0,
   totalWords = words.length,
+  smoothScroll = false,
 }) {
   const lines = useMemo(
     () => focusLines(body, words, prefs.focusWords),
@@ -27,9 +28,23 @@ export default function FocusView({
     textHost = useRef(null),
     active = useRef(null);
   const expected = useRef(0);
+  const alignedIndex = useRef(null);
+  const programmaticScroll = useRef(false);
+  function manualScrollIntent() {
+    if (programmaticScroll.current && viewport.current) {
+      viewport.current.scrollTop = viewport.current.scrollTop;
+      programmaticScroll.current = false;
+    }
+  }
   const [height, setHeight] = useState(400);
   useLayoutEffect(() => {
     const node = viewport.current;
+    const animate =
+      smoothScroll &&
+      alignedIndex.current !== null &&
+      alignedIndex.current !== index &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    alignedIndex.current = index;
     const align = () => {
       const h = node.clientHeight;
       setHeight(h);
@@ -40,7 +55,17 @@ export default function FocusView({
             active.current.offsetHeight / 2 -
             (h * prefs.focusPosition) / 100,
         );
-        node.scrollTop = expected.current;
+        if (
+          animate &&
+          node.scrollTo &&
+          Math.abs(node.scrollTop - expected.current) >= 2
+        ) {
+          programmaticScroll.current = true;
+          node.scrollTo({ top: expected.current, behavior: "smooth" });
+        } else {
+          programmaticScroll.current = false;
+          node.scrollTop = expected.current;
+        }
       }
     };
     align();
@@ -60,6 +85,7 @@ export default function FocusView({
     };
   }, [
     index,
+    smoothScroll,
     lines,
     height,
     prefs.focusPosition,
@@ -101,8 +127,33 @@ export default function FocusView({
           style={{
             transform: `scale(${prefs.focusMirrorX ? -1 : 1}, ${prefs.focusMirrorY ? -1 : 1})`,
           }}
+          onWheelCapture={smoothScroll ? manualScrollIntent : undefined}
+          onPointerDownCapture={smoothScroll ? manualScrollIntent : undefined}
+          onTouchStartCapture={smoothScroll ? manualScrollIntent : undefined}
+          onKeyDownCapture={
+            smoothScroll
+              ? (e) => {
+                  if (
+                    [
+                      "ArrowUp",
+                      "ArrowDown",
+                      "PageUp",
+                      "PageDown",
+                      "Home",
+                      "End",
+                    ].includes(e.key)
+                  )
+                    manualScrollIntent();
+                }
+              : undefined
+          }
           onScroll={() => {
             const node = viewport.current;
+            if (smoothScroll && programmaticScroll.current) {
+              if (Math.abs(node.scrollTop - expected.current) < 2)
+                programmaticScroll.current = false;
+              return;
+            }
             if (Math.abs(node.scrollTop - expected.current) < 2) return;
             const target =
               node.scrollTop + (node.clientHeight * prefs.focusPosition) / 100;

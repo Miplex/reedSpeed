@@ -1,3 +1,7 @@
+import DesktopRange from "./DesktopRange";
+import DesktopReadingSummary from "./DesktopReadingSummary";
+import "./desktop.css";
+import { smoothGuideY } from "./smoothGuideY";
 import ReaderColorField from "./ReaderColorPicker";
 import ReaderRange from "./ReaderRange";
 import useLivePreview from "./useLivePreview";
@@ -409,7 +413,12 @@ export default function Reading({
       refreshProgress();
       return;
     }
-    const y = interpolate(geometry.current, beat.current, "beat", "y");
+    const y =
+      isMobile &&
+      prefsRef.current.readingMode === "guided" &&
+      prefsRef.current.guidedMotion === "smooth"
+        ? smoothGuideY(geometry.current, beat.current)
+        : interpolate(geometry.current, beat.current, "beat", "y");
     const line = area.current.clientHeight * 0.38;
     expectedScroll.current = Math.max(0, y - line);
     area.current.scrollTop = expectedScroll.current;
@@ -749,6 +758,7 @@ export default function Reading({
     measure();
   }, [
     prefs.arabicHarakat,
+    isMobile ? prefs.guidedMotion : null,
     prefs.readingMode,
     prefs.blockVariant,
     prefs.blockLines,
@@ -1003,15 +1013,27 @@ export default function Reading({
       <span>
         {t(key)} <output>{formatNumber(prefs[key], t)}</output>
       </span>
-      <ReaderRange
-        type="range"
-        aria-label={t(key)}
-        min={min}
-        max={max}
-        step={step}
-        value={prefs[key]}
-        onChange={(e) => updateSettings({ [key]: Number(e.target.value) })}
-      />
+      {isMobile ? (
+        <ReaderRange
+          type="range"
+          aria-label={t(key)}
+          min={min}
+          max={max}
+          step={step}
+          value={prefs[key]}
+          onChange={(e) => updateSettings({ [key]: Number(e.target.value) })}
+        />
+      ) : (
+        <DesktopRange
+          type="range"
+          aria-label={t(key)}
+          min={min}
+          max={max}
+          step={step}
+          value={prefs[key]}
+          onChange={(e) => updateSettings({ [key]: Number(e.target.value) })}
+        />
+      )}
     </label>
   );
   operations.current = {
@@ -1040,7 +1062,7 @@ export default function Reading({
     >
       <div
         ref={root}
-        className={`reading-mode prompter ${isMobile ? `reader-mobile reader-selection-scope reader-panel-${mobileState} ` : ""}${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
+        className={`reading-mode prompter ${isMobile ? `reader-mobile reader-selection-scope reader-panel-${mobileState} ` : "reader-desktop "}${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
         aria-busy={isMobile ? navigationBusy : undefined}
         onKeyDownCapture={isMobile ? mobilePanelKey : undefined}
         onPointerMove={(e) => {
@@ -1062,7 +1084,12 @@ export default function Reading({
                 "--mobile-reader-texture":
                   surfaceStyle(surfacePrefs)["--reading-surface-texture"],
               }
-            : {}),
+            : {
+                "--desktop-reader-background":
+                  surfaceStyle(surfacePrefs)["--reading-surface-background"],
+                "--desktop-reader-texture":
+                  surfaceStyle(surfacePrefs)["--reading-surface-texture"],
+              }),
           "--footer-height": `${footerHeight(prefs.footerHeight, viewportHeight, effectiveFooter)}px`,
           "--footer-opacity": prefs.footerOpacity,
         }}
@@ -1079,14 +1106,30 @@ export default function Reading({
           ) : (
             <Button
               variant="text"
-              aria-label={t("back")}
-              onClick={() => {
+              aria-label={t("library")}
+              disabled={navigationBusy}
+              onClick={async () => {
+                if (navigationFlight.current) return;
+                navigationFlight.current = true;
                 pause();
-                onBack(snapshot());
+                setNavigationBusy(true);
+                try {
+                  if (onNavigateSection) {
+                    if (
+                      (await onNavigateSection("library", snapshot())) !== true
+                    )
+                      setError("error");
+                  } else await onBack(snapshot());
+                } catch {
+                  setError("error");
+                } finally {
+                  navigationFlight.current = false;
+                  if (mobileAlive.current) setNavigationBusy(false);
+                }
               }}
             >
-              <ArrowLeft className="directional-icon" size={18} />
-              <span>{t("back")}</span>
+              <BookOpen size={21} />
+              <span>{t("library")}</span>
             </Button>
           )}
           <span className="prompter-brand">
@@ -1412,6 +1455,22 @@ export default function Reading({
                       <option value="rsvp">{t("rsvp")}</option>
                       <option value="block">{t("blockReading")}</option>
                     </Select>
+                    {isMobile && prefs.readingMode === "guided" && (
+                      <Select
+                        label={t("guidedMotion")}
+                        value={prefs.guidedMotion || "original"}
+                        onChange={(e) =>
+                          updateSettings({ guidedMotion: e.target.value })
+                        }
+                      >
+                        <option value="original">
+                          {t("guidedMotionOriginal")}
+                        </option>
+                        <option value="smooth">
+                          {t("guidedMotionSmooth")}
+                        </option>
+                      </Select>
+                    )}
                     <PresentationControls
                       prefs={prefs}
                       updateSettings={updateSettings}
@@ -1832,6 +1891,7 @@ export default function Reading({
               )}
               {view === "focus" && (
                 <FocusView
+                  smoothScroll={isMobile}
                   body={text.body}
                   words={words}
                   position={read}
@@ -1890,7 +1950,6 @@ export default function Reading({
               variant="secondary"
               onClick={() => {
                 setChromeHidden(false);
-                setPanel(true);
                 if (prefs.footerMode === "hidden") changeFooterMode("compact");
               }}
             >
@@ -2174,25 +2233,51 @@ export default function Reading({
                 {formatNumber(paragraphs.length, t)}
                 {windowInfo && <small> · {t("loadedWindowPages")}</small>}
               </span>
-              <button
-                type="button"
-                className="reader-speed-indicator reader-speed-toggle"
-                aria-label={t("targetWpm")}
-                aria-expanded={mobileSpeedTop !== null}
-                aria-controls="mobile-speed-popup"
-                disabled={navigationBusy}
-                onClick={(e) =>
-                  setMobileSpeedTop(
-                    mobileSpeedTop === null
-                      ? e.currentTarget
-                          .closest("footer")
-                          .getBoundingClientRect().top
-                      : null,
-                  )
-                }
-              >
-                {formatNumber(prefs.scrollSpeed, t)}
-              </button>
+              <div className="reader-speed-adjust">
+                <IconButton
+                  className="icon-button reader-wpm-step"
+                  label={t("readerSpeedDown")}
+                  disabled={navigationBusy || prefs.scrollSpeed <= 50}
+                  onClick={() =>
+                    updateSettings({
+                      scrollSpeed: clampSpeed(prefs.scrollSpeed - 10),
+                    })
+                  }
+                >
+                  −
+                </IconButton>
+                <button
+                  type="button"
+                  className="reader-speed-indicator reader-speed-toggle"
+                  aria-label={t("targetWpm")}
+                  aria-expanded={mobileSpeedTop !== null}
+                  aria-controls="mobile-speed-popup"
+                  disabled={navigationBusy}
+                  onClick={(e) =>
+                    setMobileSpeedTop(
+                      mobileSpeedTop === null
+                        ? e.currentTarget
+                            .closest("footer")
+                            .getBoundingClientRect().top
+                        : null,
+                    )
+                  }
+                >
+                  {formatNumber(prefs.scrollSpeed, t)}
+                </button>
+                <IconButton
+                  className="icon-button reader-wpm-step"
+                  label={t("readerSpeedUp")}
+                  disabled={navigationBusy || prefs.scrollSpeed >= 1000}
+                  onClick={() =>
+                    updateSettings({
+                      scrollSpeed: clampSpeed(prefs.scrollSpeed + 10),
+                    })
+                  }
+                >
+                  +
+                </IconButton>
+              </div>
             </div>
           )}
           <ProgressBar value={percent} label={t("positionProgress")} />
@@ -2200,6 +2285,27 @@ export default function Reading({
             className="prompter-control-inner"
             inert={isMobile && navigationBusy ? true : undefined}
           >
+            {!isMobile && (
+              <DesktopReadingSummary
+                paragraph={paragraphIndex}
+                paragraphs={paragraphs.length}
+                block={discrete ? blockIndex : null}
+                blocks={blocks.length}
+                actualWpm={
+                  paceSeconds >= 1
+                    ? Math.max(
+                        0,
+                        Math.round(
+                          ((ratePosition() - rateOrigin.current.position) *
+                            60) /
+                            paceSeconds,
+                        ),
+                      )
+                    : null
+                }
+                t={t}
+              />
+            )}
             <div className="prompter-transport">
               {isMobile ? (
                 <>
@@ -2285,6 +2391,12 @@ export default function Reading({
                     aria-label={t(paused ? "resume" : "pause")}
                     variant="secondary"
                     className="prompter-play"
+                    style={
+                      settings.readerPlayColorMode === "custom" &&
+                      /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
+                        ? { "--desktop-amber": settings.readerPlayColor }
+                        : undefined
+                    }
                     onClick={toggle}
                   >
                     {paused ? <Play size={21} /> : <Pause size={21} />}
@@ -2308,8 +2420,7 @@ export default function Reading({
                     disabled={seconds <= 0 || busy}
                     onClick={finish}
                   >
-                    <Check size={19} />
-                    <span>{t("finish")}</span>
+                    <CircleCheck size={23} />
                   </Button>
                 </>
               )}
@@ -2319,17 +2430,31 @@ export default function Reading({
                 {t("targetWpm")}{" "}
                 <output>{formatNumber(prefs.scrollSpeed, t)}</output>
               </span>
-              <ReaderRange
-                type="range"
-                aria-label={t("targetWpm")}
-                min="50"
-                max="1000"
-                step="10"
-                value={prefs.scrollSpeed}
-                onChange={(e) =>
-                  updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
-                }
-              />
+              {isMobile ? (
+                <ReaderRange
+                  type="range"
+                  aria-label={t("targetWpm")}
+                  min="50"
+                  max="1000"
+                  step="10"
+                  value={prefs.scrollSpeed}
+                  onChange={(e) =>
+                    updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
+                  }
+                />
+              ) : (
+                <DesktopRange
+                  type="range"
+                  aria-label={t("targetWpm")}
+                  min="50"
+                  max="1000"
+                  step="10"
+                  value={prefs.scrollSpeed}
+                  onChange={(e) =>
+                    updateSettings({ scrollSpeed: clampSpeed(e.target.value) })
+                  }
+                />
+              )}
             </label>
             <div className="prompter-metrics">
               <span>
