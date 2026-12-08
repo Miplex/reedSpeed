@@ -451,5 +451,17 @@
   "readerSpeedUp": "Увеличить скорость",
   "guidedMotion": "Движение текста",
   "guidedMotionOriginal": "Текущий режим",
-  "guidedMotionSmooth": "Плавная прокрутка вверх"
+  "guidedMotionSmooth": "Плавная прокрутка вверх",
+  "readerAppearance": "Внешний вид",
+  "readerAccent": "Цвет акцента",
+  "readerCustomAccent": "Свой цвет",
+  "readerGlowIntensity": "Интенсивность свечения",
+  "readerGlowEnabled": "Свечение при воспроизведении",
+  "readerAccentPreview": "Предпросмотр акцента",
+  "readerFloat": "Float",
+  "readerFloatDrag": "Переместить плавающую панель",
+  "readerFloatClose": "Вернуть полную панель",
+  "readerSpeedShort": "Темп",
+  "readerAccentReset": "Сбросить оформление",
+  "readerSettingsShort": "Меню"
 }

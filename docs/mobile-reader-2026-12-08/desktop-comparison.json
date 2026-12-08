@@ -1,0 +1,74 @@
+[
+  {
+    "width": 768,
+    "sizeBefore": [
+      768,
+      900
+    ],
+    "sizeAfter": [
+      768,
+      900
+    ],
+    "bbox": [
+      223,
+      24,
+      736,
+      849
+    ],
+    "changedPixels": 10058
+  },
+  {
+    "width": 1024,
+    "sizeBefore": [
+      1024,
+      900
+    ],
+    "sizeAfter": [
+      1024,
+      900
+    ],
+    "bbox": [
+      319,
+      783,
+      737,
+      849
+    ],
+    "changedPixels": 13483
+  },
+  {
+    "width": 1280,
+    "sizeBefore": [
+      1280,
+      900
+    ],
+    "sizeAfter": [
+      1280,
+      900
+    ],
+    "bbox": [
+      399,
+      783,
+      993,
+      849
+    ],
+    "changedPixels": 21049
+  },
+  {
+    "width": 1440,
+    "sizeBefore": [
+      1340,
+      900
+    ],
+    "sizeAfter": [
+      1340,
+      900
+    ],
+    "bbox": [
+      479,
+      783,
+      817,
+      849
+    ],
+    "changedPixels": 17846
+  }
+]

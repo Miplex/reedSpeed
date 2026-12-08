@@ -1,8 +1,11 @@
+import MobileFloatingController from "./MobileFloatingController";
+import MobileReaderAppearance, {
+  mobileAppearance,
+} from "./MobileReaderAppearance";
 import DesktopRange from "./DesktopRange";
 import DesktopReadingSummary from "./DesktopReadingSummary";
 import "./desktop.css";
 import { smoothGuideY } from "./smoothGuideY";
-import ReaderColorField from "./ReaderColorPicker";
 import ReaderRange from "./ReaderRange";
 import useLivePreview from "./useLivePreview";
 import { ReaderSelectionContext } from "./ReaderSelection";
@@ -65,6 +68,8 @@ import {
   SkipBack,
   SkipForward,
   Maximize,
+  PanelsTopLeft,
+  Gauge,
   Minimize,
   X,
   Moon,
@@ -126,7 +131,12 @@ export default function Reading({
       typeof window !== "undefined" &&
       !!window.matchMedia?.("(max-width: 767px)").matches,
   );
-  const [mobilePanel, setMobilePanel] = useState("compact");
+  const [mobilePanel, setMobilePanel] = useState(() =>
+    ["compact", "float", "hidden"].includes(settings.mobileReaderPanel)
+      ? settings.mobileReaderPanel
+      : "compact",
+  );
+  const appearance = mobileAppearance(settings);
   const previousMobilePanel = useRef("compact");
   const [mobileSpeedTop, setMobileSpeedTop] = useState(null);
   const [settingsTab, setSettingsTab] = useState("guide");
@@ -154,8 +164,14 @@ export default function Reading({
     if (!isMobile || mobileSpeedTop === null) return;
     const outside = (event) => {
       const popup = root.current?.querySelector("#mobile-speed-popup");
-      const trigger = root.current?.querySelector(".reader-speed-toggle");
-      if (popup?.contains(event.target) || trigger?.contains(event.target))
+      const trigger = root.current?.querySelector(
+        ".reader-float-controller .reader-speed-toggle, .reader-speed-toggle",
+      );
+      if (
+        popup?.contains(event.target) ||
+        trigger?.contains(event.target) ||
+        event.target.closest?.(".reader-toolbar-speed")
+      )
         return;
       setMobileSpeedTop(null);
       // Keep focus on another interactive control when that is the outside target.
@@ -895,17 +911,21 @@ export default function Reading({
     mobilePanel === "hidden" ||
     (chromeHidden && !panel && mobilePanel === "compact")
       ? "hidden"
-      : mobilePanel === "navigation"
-        ? "navigation"
-        : panel
-          ? "expanded"
-          : "compact";
+      : mobilePanel === "float" && !panel
+        ? "float"
+        : mobilePanel === "navigation"
+          ? "navigation"
+          : panel
+            ? "expanded"
+            : "compact";
   function showMobilePanel(next, opener) {
     setMobileSpeedTop(null);
     if (next === "expanded" && !panel)
       previousMobilePanel.current = mobilePanel;
     if (opener) mobileOpener.current = opener;
     setMobilePanel(next);
+    if (["compact", "float", "hidden"].includes(next))
+      updateGlobalSettings({ mobileReaderPanel: next });
     setPanel(next === "expanded");
     setChromeHidden(false);
   }
@@ -934,6 +954,10 @@ export default function Reading({
     return () => document.removeEventListener("pointerdown", outside, true);
   }, [isMobile, panel]);
   useEffect(() => {
+    if (isMobile && mobileState === "float")
+      root.current
+        ?.querySelector(".reader-float-controller .icon-button")
+        ?.focus({ preventScroll: true });
     if (isMobile && mobileState === "hidden")
       root.current
         ?.querySelector(".reader-mobile-restore")
@@ -1063,6 +1087,9 @@ export default function Reading({
       <div
         ref={root}
         className={`reading-mode prompter ${isMobile ? `reader-mobile reader-selection-scope reader-panel-${mobileState} ` : "reader-desktop "}${!ready ? "reading-initializing" : ""} ${discrete ? "discrete-reading" : ""} reading-palette ${prefs.background} ${panel ? "settings-open" : ""} footer-${effectiveFooter} ${fullscreen && prefs.fullscreenHideHeader && !panel ? "header-hidden" : ""}`}
+        data-mobile-glow={
+          isMobile ? appearance.glow && appearance.intensity > 0 : undefined
+        }
         aria-busy={isMobile ? navigationBusy : undefined}
         onKeyDownCapture={isMobile ? mobilePanelKey : undefined}
         onPointerMove={(e) => {
@@ -1079,6 +1106,11 @@ export default function Reading({
         style={{
           ...(isMobile
             ? {
+                "--mobile-reader-accent": appearance.color,
+                "--reader-glow-alpha": appearance.glow
+                  ? (appearance.intensity / 100) * (paused ? 0.18 : 0.42)
+                  : 0,
+                "--reader-glow-size": `${8 + appearance.intensity * 0.16}px`,
                 "--mobile-reader-background":
                   surfaceStyle(surfacePrefs)["--reading-surface-background"],
                 "--mobile-reader-texture":
@@ -1281,6 +1313,7 @@ export default function Reading({
                     ["fontSize", "text"],
                     ["background", "background"],
                     ["readingMode", "reading"],
+                    ["readerAppearance", "appearance"],
                   ].map(([key, category]) => (
                     <button
                       type="button"
@@ -1304,6 +1337,7 @@ export default function Reading({
                           "text",
                           "background",
                           "reading",
+                          "appearance",
                         ];
                         const direction =
                           document.documentElement.dir === "rtl" ? -1 : 1;
@@ -1311,13 +1345,13 @@ export default function Reading({
                           e.key === "Home"
                             ? 0
                             : e.key === "End"
-                              ? 3
+                              ? categories.length - 1
                               : (categories.indexOf(category) +
                                   (e.key === "ArrowRight"
                                     ? direction
                                     : -direction) +
-                                  4) %
-                                4;
+                                  categories.length) %
+                                categories.length;
                         setSettingsTab(categories[next]);
                         e.currentTarget.parentElement
                           .querySelectorAll("button")
@@ -1332,60 +1366,15 @@ export default function Reading({
             )}
             {settingsContent(
               <>
-                {isMobile && (
-                  <fieldset
-                    className="reader-play-appearance"
-                    hidden={settingsTab !== "background"}
-                  >
-                    <legend>{t("readerPlayColor")}</legend>
-                    <span
-                      className="reader-play-sample"
-                      aria-hidden="true"
-                      style={
-                        settings.readerPlayColorMode === "custom" &&
-                        /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
-                          ? { "--reader-play-accent": settings.readerPlayColor }
-                          : undefined
-                      }
-                    >
-                      <Play size={18} />
-                      {t("mobileContinue")}
-                    </span>
-                    <Select
-                      label={t("readerPlayColorMode")}
-                      value={settings.readerPlayColorMode || "theme"}
-                      onChange={(e) =>
-                        updateGlobalSettings({
-                          readerPlayColorMode: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="theme">{t("readerPlayTheme")}</option>
-                      <option value="custom">{t("readerPlayCustom")}</option>
-                    </Select>
-                    {settings.readerPlayColorMode === "custom" && (
-                      <ReaderColorField
-                        t={t}
-                        label={t("readerPlayColor")}
-                        value={settings.readerPlayColor || "#d5ad68"}
-                        onChange={(color) =>
-                          updateGlobalSettings({ readerPlayColor: color })
-                        }
-                      />
-                    )}
-                    <Button
-                      variant="text"
-                      onClick={() =>
-                        updateGlobalSettings({
-                          readerPlayColorMode: "theme",
-                          readerPlayColor: "#d5ad68",
-                        })
-                      }
-                    >
-                      {t("readerPlayReset")}
-                    </Button>
-                  </fieldset>
-                )}
+                {isMobile &&
+                  settingsCategory(
+                    "appearance",
+                    <MobileReaderAppearance
+                      settings={settings}
+                      updateSettings={updateGlobalSettings}
+                      t={t}
+                    />,
+                  )}
                 <p className="small" lang={text.language} dir="auto">
                   {text.title}
                 </p>
@@ -1504,9 +1493,13 @@ export default function Reading({
                       label={t("footerMode")}
                       value={
                         isMobile
-                          ? mobileState === "expanded"
-                            ? "expanded"
-                            : "compact"
+                          ? (panel
+                              ? previousMobilePanel.current
+                              : mobilePanel) === "navigation"
+                            ? "compact"
+                            : panel
+                              ? previousMobilePanel.current
+                              : mobilePanel
                           : prefs.footerMode
                       }
                       onChange={
@@ -1515,9 +1508,19 @@ export default function Reading({
                           : (e) => changeFooterMode(e.target.value)
                       }
                     >
-                      {footerModes.map((m) => (
+                      {(isMobile
+                        ? ["compact", "float", "hidden"]
+                        : footerModes
+                      ).map((m) => (
                         <option key={m} value={m}>
-                          {t("footer" + m)}
+                          {t(
+                            m === "float"
+                              ? "readerFloat"
+                              : "footer" +
+                                  (isMobile && m === "compact"
+                                    ? "expanded"
+                                    : m),
+                          )}
                         </option>
                       ))}
                     </Select>
@@ -1973,16 +1976,49 @@ export default function Reading({
               {t("showControls")}
             </Button>
           )}
+        {isMobile && mobileState === "float" && (
+          <MobileFloatingController
+            position={settings.mobileReaderFloatPosition}
+            guidePosition={prefs.guidePosition}
+            onPosition={(point) =>
+              updateGlobalSettings({ mobileReaderFloatPosition: point })
+            }
+            paused={paused}
+            onToggle={toggle}
+            speed={prefs.scrollSpeed}
+            speedOpen={mobileSpeedTop !== null}
+            onSpeed={(e) =>
+              setMobileSpeedTop(
+                mobileSpeedTop === null
+                  ? e.currentTarget.getBoundingClientRect().top
+                  : null,
+              )
+            }
+            onClose={() => {
+              restoreMobileFocus.current = true;
+              showMobilePanel("compact");
+            }}
+            disabled={navigationBusy}
+            t={t}
+          />
+        )}
         {isMobile && !panel && mobileSpeedTop !== null && (
           <div
             className="reader-speed-popup"
             id="mobile-speed-popup"
-            style={{ bottom: `calc(100dvh - ${mobileSpeedTop}px + 8px)` }}
+            style={{
+              top: `${Math.max(76, Math.min(window.innerHeight - 130, mobileState === "float" && mobileSpeedTop < 198 ? mobileSpeedTop + 56 : mobileSpeedTop - 122))}px`,
+              bottom: "auto",
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.stopPropagation();
                 setMobileSpeedTop(null);
-                root.current?.querySelector(".reader-speed-toggle")?.focus();
+                root.current
+                  ?.querySelector(
+                    ".reader-float-controller .reader-speed-toggle, .reader-speed-toggle",
+                  )
+                  ?.focus();
               }
             }}
           >
@@ -2007,8 +2043,18 @@ export default function Reading({
         )}
         <footer
           className="prompter-controls"
-          inert={isMobile && panel ? true : undefined}
-          aria-hidden={isMobile && panel ? true : undefined}
+          inert={
+            isMobile &&
+            (panel || mobileState === "float" || mobileState === "hidden")
+              ? true
+              : undefined
+          }
+          aria-hidden={
+            isMobile &&
+            (panel || mobileState === "float" || mobileState === "hidden")
+              ? true
+              : undefined
+          }
           onPointerEnter={() => clearTimeout(hideTimer.current)}
         >
           {isMobile && (
@@ -2073,15 +2119,41 @@ export default function Reading({
                   <ChevronDown size={20} />
                 )}
               </button>
-              <span className="reader-panel-title">
-                {t(
-                  mobileState === "expanded"
-                    ? "readerPanelExpanded"
-                    : mobileState === "navigation"
-                      ? "readerPanelNavigation"
-                      : "readerPanelCompact",
-                )}
-              </span>
+              <button
+                type="button"
+                className="reader-toolbar-speed"
+                onClick={(e) =>
+                  setMobileSpeedTop(
+                    mobileSpeedTop === null
+                      ? e.currentTarget
+                          .closest("footer")
+                          .getBoundingClientRect().top
+                      : null,
+                  )
+                }
+                aria-label={t("targetWpm")}
+              >
+                <Gauge size={18} />
+                <span>{t("readerSpeedShort")}</span>
+              </button>
+              <button
+                type="button"
+                className="reader-toolbar-settings"
+                aria-label={t("readingStyle")}
+                aria-controls="mobile-reader-tools"
+                onClick={(e) => showMobilePanel("expanded", e.currentTarget)}
+              >
+                <Settings2 size={18} />
+                <span>{t("readerSettingsShort")}</span>
+              </button>
+              <button
+                type="button"
+                className="reader-toolbar-float"
+                onClick={() => showMobilePanel("float")}
+              >
+                <PanelsTopLeft size={18} />
+                <span>{t("readerFloat")}</span>
+              </button>
               <IconButton
                 label={t(
                   mobileState === "expanded"
@@ -2334,12 +2406,6 @@ export default function Reading({
                   </IconButton>
                   <Button
                     className="prompter-play reader-mobile-play"
-                    style={
-                      settings.readerPlayColorMode === "custom" &&
-                      /^#[0-9a-f]{6}$/i.test(settings.readerPlayColor || "")
-                        ? { "--reader-play-accent": settings.readerPlayColor }
-                        : undefined
-                    }
                     aria-label={t(paused ? "resume" : "pause")}
                     disabled={navigationBusy}
                     onClick={toggle}

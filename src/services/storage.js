@@ -30,6 +30,11 @@ import { TextAnalyzer } from "../core/reading";
 
 export const defaults = {
   ...readingDefaults,
+  mobileReaderAccent: null,
+  mobileReaderGlowIntensity: 70,
+  mobileReaderGlow: true,
+  mobileReaderPanel: "compact",
+  mobileReaderFloatPosition: null,
   uiLanguage: "ru",
   readingLanguage: "ru",
   theme: "system",

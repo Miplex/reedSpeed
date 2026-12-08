@@ -451,5 +451,17 @@
   "readerSpeedUp": "Hızı artır",
   "guidedMotion": "Metin hareketi",
   "guidedMotionOriginal": "Mevcut mod",
-  "guidedMotionSmooth": "Yukarı doğru akıcı kaydırma"
+  "guidedMotionSmooth": "Yukarı doğru akıcı kaydırma",
+  "readerAppearance": "Görünüm",
+  "readerAccent": "Vurgu rengi",
+  "readerCustomAccent": "Özel renk",
+  "readerGlowIntensity": "Parlama yoğunluğu",
+  "readerGlowEnabled": "Oynatırken parlamayı göster",
+  "readerAccentPreview": "Vurgu önizlemesi",
+  "readerFloat": "Float",
+  "readerFloatDrag": "Yüzen denetimi taşı",
+  "readerFloatClose": "Tam panele dön",
+  "readerSpeedShort": "Hız",
+  "readerAccentReset": "Görünümü sıfırla",
+  "readerSettingsShort": "Menü"
 }

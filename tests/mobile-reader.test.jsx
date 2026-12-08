@@ -1268,14 +1268,18 @@ describe("Final mobile glass panels", () => {
     );
     expect(
       host
-        .querySelector(".reader-mobile-play")
-        .style.getPropertyValue("--reader-play-accent"),
+        .querySelector(".reader-mobile")
+        .style.getPropertyValue("--mobile-reader-accent"),
     ).toBe("#55aabb");
-    await click(byText("readerPlayReset"));
+    await click(byText("readerAccentReset"));
     expect(changed).toHaveBeenLastCalledWith({
-      readerPlayColorMode: "theme",
-      readerPlayColor: "#d5ad68",
+      mobileReaderAccent: "#eab65f",
+      mobileReaderGlowIntensity: 70,
+      mobileReaderGlow: true,
     });
+    expect(
+      changed.mock.calls.flat().some((patch) => "readerPlayColor" in patch),
+    ).toBe(false);
   });
   it("persists theme and custom button color for every UI/document language combination", async () => {
     for (const uiLanguage of ["ru", "en", "tr", "ar"])
@@ -1352,6 +1356,7 @@ describe("Three targeted Reader UX fixes", () => {
         "text",
         "background",
         "reading",
+        "appearance",
       ].entries()) {
         await click(tabs[index]);
         expect(tabs[index].getAttribute("aria-selected")).toBe("true");
@@ -1535,4 +1540,299 @@ describe("Mobile Focus vertical motion", () => {
         expect(viewport.scrollTop).toBe(372);
       }
     });
+});
+
+describe("Mobile Float and independent accent", () => {
+  async function live(prefs = {}, localized = t) {
+    const changed = vi.fn();
+    function Harness() {
+      const [settings, setSettings] = React.useState({
+        ...defaults,
+        readingMode: "standard",
+        ...prefs,
+      });
+      return (
+        <Reading
+          text={text}
+          draft={draft}
+          settings={settings}
+          t={localized}
+          updateSettings={(patch) => {
+            changed(patch);
+            setSettings((s) => ({ ...s, ...patch }));
+          }}
+          onSave={(v) => saved.push(v)}
+          onNavigateSection={navigation}
+        />
+      );
+    }
+    await act(async () => root.render(<Harness />));
+    return changed;
+  }
+  const floatButton = () => host.querySelector(".reader-toolbar-float");
+  const openSettings = () =>
+    host.querySelector('header button[aria-controls="mobile-reader-tools"]');
+  it("switches full/Float/settings/hidden without remounting text or starting playback", async () => {
+    const changed = await live();
+    const source = host.querySelector(".prompter-text");
+    await click(floatButton());
+    expect(state()).toContain("reader-panel-float");
+    expect(host.querySelector(".reader-float-controller")).toBeTruthy();
+    expect(host.querySelector("footer").hasAttribute("inert")).toBe(true);
+    expect(host.querySelector(".prompter-text")).toBe(source);
+    expect(
+      host.querySelector(
+        '.reader-float-controller button[aria-label="' + t("resume") + '"]',
+      ).disabled,
+    ).toBe(false);
+    await click(openSettings());
+    expect(host.querySelector(".reader-float-controller")).toBeNull();
+    expect(host.querySelector("aside").hidden).toBe(false);
+    await click(
+      host.querySelector('aside button[aria-label="' + t("close") + '"]'),
+    );
+    expect(state()).toContain("reader-panel-float");
+    await click(byLabel("readerFloatClose"));
+    expect(state()).toContain("reader-panel-compact");
+    await click(byLabel("readerPanelHide"));
+    expect(state()).toContain("reader-panel-hidden");
+    expect(host.querySelector(".reader-float-controller")).toBeNull();
+    await click(host.querySelector(".reader-mobile-restore"));
+    expect(state()).toContain("reader-panel-compact");
+    expect(changed).toHaveBeenCalledWith({ mobileReaderPanel: "float" });
+    await act(async () => [...intervals.values()].forEach((fn) => fn()));
+    expect(last().wordPosition).toBe(12);
+    expect(last().elapsed).toBe(4000);
+  });
+  it("keeps the single clock and word position advancing through Float and Hidden", async () => {
+    await live({ readingMode: "rsvp", scrollSpeed: 180 });
+    await click(byLabel("resume"));
+    await frame(100);
+    await frame(1000);
+    await act(async () => [...intervals.values()].forEach((fn) => fn()));
+    const before = last().wordPosition;
+    await click(floatButton());
+    await frame(1000);
+    await act(async () => [...intervals.values()].forEach((fn) => fn()));
+    expect(last().wordPosition).toBeGreaterThan(before);
+    expect(frames.size).toBe(1);
+    expect(intervals.size).toBe(1);
+    await click(byLabel("pause"));
+    const paused = last().wordPosition;
+    await frame(1000);
+    expect(last().wordPosition).toBe(paused);
+    await click(byLabel("readerFloatClose"));
+    await click(byLabel("resume"));
+    await click(byLabel("readerPanelHide"));
+    await frame(1000);
+    await act(async () => [...intervals.values()].forEach((fn) => fn()));
+    expect(last().wordPosition).toBeGreaterThan(paused);
+  });
+  it("opens Float WPM without dragging; outside closes without resetting speed", async () => {
+    await live({ mobileReaderPanel: "float", scrollSpeed: 330 });
+    const speed = host.querySelector(".reader-float-speed");
+    await click(speed);
+    expect(host.querySelector("#mobile-speed-popup input").value).toBe("330");
+    await act(async () =>
+      host
+        .querySelector("#mobile-speed-popup")
+        .dispatchEvent(new Event("pointerdown", { bubbles: true })),
+    );
+    expect(host.querySelector("#mobile-speed-popup")).toBeTruthy();
+    await act(async () =>
+      host
+        .querySelector("header")
+        .dispatchEvent(new Event("pointerdown", { bubbles: true })),
+    );
+    expect(host.querySelector("#mobile-speed-popup")).toBeNull();
+    expect(speed.textContent).toBe("330");
+  });
+  it("persists a bounded Float drag only on release and cancels safely", async () => {
+    const changed = await live({
+      mobileReaderPanel: "float",
+      mobileReaderFloatPosition: { x: 0.5, y: 0.5 },
+    });
+    const area = host.querySelector(".reader-float-area"),
+      capsule = host.querySelector(".reader-float-controller");
+    area.getBoundingClientRect = () => new DOMRect(0, 0, 350, 700);
+    capsule.getBoundingClientRect = () => new DOMRect(0, 0, 200, 50);
+    await act(async () => window.dispatchEvent(new Event("resize")));
+    const grip = host.querySelector(".reader-float-grip");
+    const capture = vi.fn(),
+      release = vi.fn();
+    grip.setPointerCapture = capture;
+    grip.hasPointerCapture = () => true;
+    grip.releasePointerCapture = release;
+    const pointer = async (type, x, y) =>
+      act(async () => {
+        const e = new Event(type, { bubbles: true });
+        Object.assign(e, {
+          pointerId: 4,
+          clientX: x,
+          clientY: y,
+          button: 0,
+          isPrimary: true,
+        });
+        grip.dispatchEvent(e);
+      });
+    await pointer("pointerdown", 100, 200);
+    await pointer("pointermove", 1000, -1000);
+    expect(capture).toHaveBeenCalledWith(4);
+    expect(capsule.style.left).toBe("150px");
+    expect(capsule.style.top).toBe("0px");
+    expect(changed).not.toHaveBeenCalled();
+    await pointer("pointerup", 1000, -1000);
+    expect(changed).toHaveBeenLastCalledWith({
+      mobileReaderFloatPosition: { x: 1, y: 0 },
+    });
+    await pointer("pointerdown", 100, 200);
+    await pointer("pointermove", 0, 600);
+    await pointer("pointercancel", 0, 600);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledWith(4);
+    area.getBoundingClientRect = () => new DOMRect(0, 0, 300, 400);
+    await act(async () => window.dispatchEvent(new Event("resize")));
+    expect(capsule.style.left).toBe("100px");
+    expect(capsule.style.top).toBe("0px");
+  });
+  for (const lang of ["ru", "en", "tr", "ar"])
+    it(`applies all accents and glow controls independently in ${lang}`, async () => {
+      const localized = createTranslator(lang);
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      const changed = await live(
+        { readerPlayColorMode: "custom", readerPlayColor: "#55aabb" },
+        localized,
+      );
+      await click(openSettings());
+      await click(host.querySelector("#reader-tab-appearance"));
+      for (const button of host.querySelectorAll(
+        ".reader-accent-presets button",
+      )) {
+        await click(button);
+        expect(
+          host
+            .querySelector(".reader-mobile")
+            .style.getPropertyValue("--mobile-reader-accent"),
+        ).toBe(button.getAttribute("aria-label"));
+        expect(button.getAttribute("aria-pressed")).toBe("true");
+      }
+      const slider = host.querySelector(
+        'input[aria-label="' + localized("readerGlowIntensity") + '"]',
+      );
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        ).set.call(slider, "0");
+        slider.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(
+        host
+          .querySelector(".reader-mobile")
+          .style.getPropertyValue("--reader-glow-alpha"),
+      ).toBe("0");
+      const checkbox = host.querySelector(
+        '.reader-mobile-appearance input[type="checkbox"]',
+      );
+      await click(checkbox);
+      expect(changed).toHaveBeenLastCalledWith({ mobileReaderGlow: false });
+      expect(
+        changed.mock.calls.every(
+          ([patch]) =>
+            !("readerPlayColor" in patch) &&
+            !("background" in patch) &&
+            !("uiLanguage" in patch),
+        ),
+      ).toBe(true);
+      expect(host.querySelectorAll('[role="tab"]')).toHaveLength(5);
+      document.documentElement.dir = "ltr";
+    });
+  it("previews custom HEX immediately, rolls back Cancel and applies without starting playback", async () => {
+    const changed = await live({ mobileReaderAccent: "#eab65f" });
+    await click(openSettings());
+    await click(host.querySelector("#reader-tab-appearance"));
+    const custom = () =>
+      host.querySelector(
+        '.reader-mobile-appearance button[aria-label="' +
+          t("readerCustomAccent") +
+          '"]',
+      );
+    await click(custom());
+    const hex = host.querySelector(
+      '.reader-color-dialog input[aria-label="' + t("colorHex") + '"]',
+    );
+    const enter = async (value) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        ).set.call(hex, value);
+        hex.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await enter("#3456ab");
+    expect(
+      host
+        .querySelector(".reader-mobile")
+        .style.getPropertyValue("--mobile-reader-accent"),
+    ).toBe("#3456ab");
+    await click(byText("cancel"));
+    expect(
+      host
+        .querySelector(".reader-mobile")
+        .style.getPropertyValue("--mobile-reader-accent"),
+    ).toBe("#eab65f");
+    await click(custom());
+    const input = host.querySelector(
+      '.reader-color-dialog input[aria-label="' + t("colorHex") + '"]',
+    );
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set.call(input, "#12ab34");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(byText("apply"));
+    expect(host.querySelector(".reader-color-dialog")).toBeNull();
+    expect(host.querySelector("aside").hidden).toBe(false);
+    expect(changed).toHaveBeenLastCalledWith({ mobileReaderAccent: "#12ab34" });
+    expect(
+      host.querySelector(".reader-mobile-play").getAttribute("aria-label"),
+    ).toBe(t("resume"));
+  });
+  it("restores persisted Float, color and position without autoplay; ignores mobile UI on desktop", async () => {
+    const value = {
+      ...defaults,
+      mobileReaderPanel: "float",
+      mobileReaderAccent: "#2266bb",
+      mobileReaderGlowIntensity: 45,
+      mobileReaderGlow: false,
+      mobileReaderFloatPosition: { x: 0.2, y: 0.7 },
+    };
+    await storage.saveSettings(value);
+    const loaded = await storage.settings();
+    expect(loaded).toMatchObject(value);
+    await live(loaded);
+    expect(state()).toContain("reader-panel-float");
+    expect(
+      host.querySelector(
+        '.reader-float-controller button[aria-label="' + t("resume") + '"]',
+      ),
+    ).toBeTruthy();
+    expect(
+      host
+        .querySelector(".reader-mobile")
+        .style.getPropertyValue("--mobile-reader-accent"),
+    ).toBe("#2266bb");
+    query.matches = false;
+    await act(async () =>
+      query.addEventListener.mock.calls.find((c) => c[0] === "change")[1](),
+    );
+    expect(host.querySelector(".reader-float-controller")).toBeNull();
+    expect(
+      host
+        .querySelector(".reader-desktop")
+        .style.getPropertyValue("--mobile-reader-accent"),
+    ).toBe("");
+  });
 });

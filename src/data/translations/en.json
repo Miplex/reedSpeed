@@ -451,5 +451,17 @@
   "readerSpeedUp": "Increase speed",
   "guidedMotion": "Text movement",
   "guidedMotionOriginal": "Current mode",
-  "guidedMotionSmooth": "Smooth upward scrolling"
+  "guidedMotionSmooth": "Smooth upward scrolling",
+  "readerAppearance": "Appearance",
+  "readerAccent": "Accent color",
+  "readerCustomAccent": "Custom color",
+  "readerGlowIntensity": "Glow intensity",
+  "readerGlowEnabled": "Show glow during playback",
+  "readerAccentPreview": "Accent preview",
+  "readerFloat": "Float",
+  "readerFloatDrag": "Move floating controller",
+  "readerFloatClose": "Return to full panel",
+  "readerSpeedShort": "Speed",
+  "readerAccentReset": "Reset appearance",
+  "readerSettingsShort": "Menu"
 }

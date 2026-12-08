@@ -68,3 +68,9 @@
 Существующие safe-area margins панели сохранены. В web-архитектуре нет Flutter Scaffold/bottomNavigationBar; chunk wrapper использует display:contents и не рисует фон. Android native navigation, Capacitor config и системные styles этой правкой не менялись; физический Android в этом проходе не проверялся.
 
 Добавлен тест индивидуального фона canvas и удаления mobile tokens при переходе на Desktop с сохранением cursor. **358/358 tests, 26 файлов**, production build успешен, git diff --check проходит. Изменены Reading.jsx/mobile.css/tests и документация; Engine, таймеры, бизнес-логика и оформление основной панели сохранены.
+
+## Обновление 8 декабря 2026 — Float и независимый акцент
+
+Полная мобильная панель получила toolbar Темп / Меню / Float / скрытие. Float — самостоятельная компактная капсула с Play/Pause, WPM и возвратом в полную панель. Отдельная ручка поддерживает Pointer Capture, ограничение Safe Area, resize, клавиатуру и сохранение относительной позиции. Settings заменяет управление и возвращает предыдущий режим.
+
+Пятая вкладка «Внешний вид» содержит 11 акцентов, существующий Color Picker, интенсивность и отключение свечения, статический preview и сброс. Настройки `mobileReader*` сохраняются существующим App/Dexie механизмом и не изменяют Desktop цвет. Полный аудит, карта состояний, результаты и ограничения: [MOBILE_READER_REDESIGN_REPORT.md](../MOBILE_READER_REDESIGN_REPORT.md).

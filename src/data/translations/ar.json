@@ -451,5 +451,17 @@
   "readerSpeedUp": "زيادة السرعة",
   "guidedMotion": "حركة النص",
   "guidedMotionOriginal": "الوضع الحالي",
-  "guidedMotionSmooth": "تمرير سلس إلى الأعلى"
+  "guidedMotionSmooth": "تمرير سلس إلى الأعلى",
+  "readerAppearance": "المظهر",
+  "readerAccent": "لون التمييز",
+  "readerCustomAccent": "لون مخصص",
+  "readerGlowIntensity": "شدة التوهج",
+  "readerGlowEnabled": "إظهار التوهج أثناء القراءة",
+  "readerAccentPreview": "معاينة التمييز",
+  "readerFloat": "عائم",
+  "readerFloatDrag": "نقل لوحة التحكم العائمة",
+  "readerFloatClose": "العودة إلى اللوحة الكاملة",
+  "readerSpeedShort": "السرعة",
+  "readerAccentReset": "إعادة تعيين المظهر",
+  "readerSettingsShort": "القائمة"
 }

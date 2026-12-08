@@ -667,3 +667,9 @@ Desktop/Tablet ≥768px получил отдельный desktop.css и root cl
 Desktop follow-up: центрирование подписей состояний, Compact 168px, уменьшение отступов, «Управление» в отдельной строке без перекрытия. Restore больше не открывает Settings. 420/420 tests, production build успешен; Mobile не менялся.
 
 Desktop adaptive follow-up: устранён перенос WPM на промежуточных ширинах 768–1023px; три зоны остаются горизонтальными, Compact 168px. Browser проверен переход 1440→360→1440 через 768/767 без overflow. Mobile CSS/logic не менялись.
+
+## 8 декабря 2026 — Mobile Reader / Float Controller
+
+Реализованы мобильные Expanded / Float / Hidden / Settings, toolbar, перетаскиваемая Float-капсула с безопасными границами и восстановлением координат, пятая вкладка оформления, 11 независимых акцентов, существующий custom Color Picker, регулируемое/отключаемое свечение и preview. Использованы прежние playback/WPM/session callbacks. Изменения ограничены <=767 px; Desktop CSS и ReadingEngine не менялись.
+
+Проверки: **430 тестов, 27 файлов — успешно; production build — успешно; diff check — успешно**. Браузер: 360/390/430/767, landscape 667, Light/Dark, RU/EN/TR/AR, RTL; Desktop/Tablet 768/1024/1280/1440. Физический Android не проверялся. Подробный результат и оговорки сравнения снимков: [MOBILE_READER_REDESIGN_REPORT.md](MOBILE_READER_REDESIGN_REPORT.md).
